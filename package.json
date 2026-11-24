@@ -64,6 +64,14 @@
         "./vite": {
             "import": "./vite/plugins/vite.js",
             "require": "./vite/plugins/vite.js"
+        },
+        "./test": {
+            "import": "./dist/test/index.mjs",
+            "require": "./dist/test/index.js"
+        },
+        "./test/*": {
+            "import": "./dist/test/*.mjs",
+            "require": "./dist/test/*.js"
         }
     },
     "scripts": {

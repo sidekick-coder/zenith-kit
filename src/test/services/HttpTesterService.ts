@@ -1,8 +1,8 @@
-import tokenRepository from "#server/facades/tokenRepository.ts"
-import userRepository from "#server/facades/userRepository.ts"
-import BaseException from "#shared/exceptions/BaseException.ts"
-import UserEntity from "#shared/entities/UserEntity.ts"
-import type HttpService from "#server/services/HttpService.ts"
+import tokenRepository from "@sidekick-coder/zenith-kit/server/facades/tokenRepository"
+import userRepository from "@sidekick-coder/zenith-kit/server/facades/userRepository"
+import BaseException from "@sidekick-coder/zenith-kit/shared/exceptions/BaseException"
+import UserEntity from "@sidekick-coder/zenith-kit/shared/entities/UserEntity"
+import type HttpService from "@sidekick-coder/zenith-kit/server/services/HttpService"
 import supertest, { type Test } from 'supertest'
 
 export interface HttpTesterServiceOptions {

@@ -100,60 +100,41 @@ configs.push({
     }
 })
 
-export default defineConfig(configs)
-// export default defineConfig([
-// {
-//     entry: 'src/client/index.ts',
-//     outDir: 'dist/client',
-//     dts: true,
-//     minify: true,
-//     sourcemap: 'inline',
-//     tsconfig: 'tsconfig.client.json',
-//     define: {
-//         'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development'),
-//         'import.meta.env.DEV': process.env.NODE_ENV === 'development' ? "true" : "false",
-//         'import.meta.env.PROD': process.env.NODE_ENV === 'production' ? "true" : "false",
-//     },
-//     // deps: {
-//     //     neverBundle: [
-//     //         'vue',
-//     //         'vue-router',
-//     //         '@unhead/vue',
-//     //     ]
-//     // },
-//     plugins: [
-//         zenith({
-//             imports: [
-//                 "vue",
-//                 // "@vueuse/core",
-//                 // "@unhead/vue",
-//                 // "vue-router",
-//                 // "vue-sooner",
-//                 // "vee-validate",
-//                 // "reka-ui",
-//             ]
-//         })
-//     ],
-//     hooks(hooks) {
-//         hooks.hook('build:before', async () => {
-//             generateIndexFile({
-//                 folders: [
-//                     'src/client/services',
-//                     'src/client/composables',
-//                     'src/client/repositories',
-//                     'src/client/mixins',
-//                     'src/client/facades',
-//                     'src/client/loaders',
-//                     'src/client/entities',
-//                     'src/client/utils',
-//                     'src/client/guards',
-//                     'src/client/registry',
-//                 ],
-//                 filename: 'src/client/index.ts'
-//             })
-//
-//             globalLogger.info('Generated index.ts for client')
-//         })
-//     }
-// },
+// test folder
+const testFolders = [
+    'src/test/services',
+]
+configs.push({
+    entry: [
+        'src/test/index.ts',
+        '!src/test/**/*.test.ts',
+        ...testFolders.map(folder => `${folder}/*`),
+    ],
+    outDir: 'dist/test',
+    dts: true,
+    minify: true,
+    treeshake: true,
+    sourcemap: 'inline',
+    tsconfig: 'tsconfig.server.json',
+    deps: {
+        neverBundle: [
+            /^@sidekick-coder\/zenith-kit\/(server|shared)(\/.*)?$/,
+            'express',
+            'kysely',
+            'chalk',
+            'commander',
+        ]
+    },
+    hooks(hooks) {
+        hooks.hook('build:before', async () => {
+            generateIndexFile({
+                folders: testFolders,
+                filename: 'src/test/index.ts'
+            })
 
+            globalLogger.info('Generated index.ts for test')
+        })
+    }
+})
+
+export default defineConfig(configs)
