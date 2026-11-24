@@ -20,11 +20,21 @@ export type ValidatorResult<T extends v.BaseSchema<any, any, any>> = v.InferOutp
 
 export type ValidatePayload<T extends ValibotSchema = ValibotSchema> = ValidatorCallback<T> | T
 
+/** @deprecated use ValidatorOutput instead */
 export type ValidateResult<T extends ValidatePayload> =
     T extends ValibotSchema ? v.InferOutput<T> :
     T extends ValidatorCallback<infer U> ? v.InferOutput<U> :
     unknown
 
+export type ValidateOutput<T extends ValidatePayload> =
+    T extends ValibotSchema ? v.InferOutput<T> :
+    T extends ValidatorCallback<infer U> ? v.InferOutput<U> :
+    unknown
+
+export type ValidatorInput<T extends ValidatePayload> =
+    T extends ValibotSchema ? v.InferInput<T> :
+    T extends ValidatorCallback<infer U> ? v.InferInput<U> :
+    unknown
 
 export default class ValidatorService {
     public static __container_entry_key = 'ValidatorService'
