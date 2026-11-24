@@ -5,7 +5,7 @@ import tokenRepository from '#server/facades/tokenRepository.ts'
 import userRepository from '#server/facades/userRepository.ts'
 import type { HttpContext } from '#server/contracts/HttpContextContract.ts'
 
-export type AuthSilenceMiddlewareContext = {
+export interface AuthSilenceMiddlewareContext {
     user?: User
     token?: Token
 }

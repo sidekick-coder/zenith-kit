@@ -1,7 +1,6 @@
 import type { AuthSilenceMiddlewareContext } from './AuthSilenceMiddleware.ts'
 import type {
     Middleware, 
-    MiddlewareHandleResult 
 } from '#server/contracts/RouterContract.ts'
 
 import Acl from '#server/entities/AclEntity.ts'
@@ -11,7 +10,9 @@ import logger from '#server/facades/logger.ts'
 import permissionRepository from '#server/facades/permissionRepository.ts'
 import permissionAssignmentRepository from '#server/facades/permissionAssignmentRepository.ts'
 
-export type AuthorizationContext = MiddlewareHandleResult<[AuthorizationMiddleware]>
+export interface AuthorizationContext {
+    acl: Acl
+}
 
 export interface AuthorizePermissionPayload {
     action: string

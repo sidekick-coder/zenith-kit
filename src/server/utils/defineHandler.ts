@@ -7,3 +7,4 @@ export interface Handler {
 export function defineHandler(handler: Handler): Handler {
     return handler
 }
+
