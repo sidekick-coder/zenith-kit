@@ -33,6 +33,10 @@ interface Link {
 }
 
 defineProps({
+    mode: {
+        type: String as () => 'default' | 'compact',
+        default: 'default',
+    },
     links: {
         type: Array as () => Link[],
         default: () => [],
@@ -65,20 +69,22 @@ async function handleLogout() {
         <SidebarMenuItem>
             <DropdownMenu>
                 <DropdownMenuTrigger as-child>
-                    <SidebarMenuButton size="lg"
-                        class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
+                    <div class="border data-[state=open]:border-primary cursor-pointer rounded-lg hover:border-primary">
                         <Avatar
                             class="h-8 w-8 rounded-lg data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
                             <AvatarFallback class="rounded-lg">
                                 {{ userInitials }}
                             </AvatarFallback>
                         </Avatar>
-                        <div class="grid flex-1 text-left text-sm leading-tight">
-                            <span class="truncate font-medium">{{ userName }}</span>
-                            <span class="truncate text-xs">{{ userEmail }}</span>
-                        </div>
-                        <Icon name="ChevronsUpDown" class="ml-auto size-4" />
-                    </SidebarMenuButton>
+
+                        <template v-if="mode === 'default'">
+                            <div class="grid flex-1 text-left text-sm leading-tight">
+                                <span class="truncate font-medium">{{ userName }}</span>
+                                <span class="truncate text-xs">{{ userEmail }}</span>
+                            </div>
+                            <Icon name="ChevronsUpDown" class="ml-auto size-4" />
+                        </template>
+                    </div>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent class="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
                     :side="isMobile ? 'bottom' : 'right'" align="start" :side-offset="4">
