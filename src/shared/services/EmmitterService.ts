@@ -10,19 +10,19 @@ export interface EmmitterListener {
     (data: any, options: EmmitterListenerOptions): void
 }
 
-interface EmmitterHandler {
+export interface EmmitterHandler {
     id: string
     event: string
     listener: EmmitterListener
     originalListener?: EmmitterListener
 }
 
-interface OnOptions {
+export interface OnOptions {
     id?: string
     unique?: boolean
 }
 
-interface OnDebounceOptions extends OnOptions {
+export interface OnDebounceOptions extends OnOptions {
     debounce?: number
 }
 

@@ -1,4 +1,5 @@
 export * from './css/styles.css'
+export * from './composables/onEvent.ts'
 export * from './composables/useBreakpoint.ts'
 export * from './composables/useColor.ts'
 export * from './composables/useCookie.ts'

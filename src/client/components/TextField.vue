@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Label from './ui/label/Label.vue'
 import { Input } from '#client/components/ui/input'
+import Icon from './Icon.vue';
 
 defineProps({
     id: {
@@ -32,6 +33,10 @@ defineProps({
         default: false,
     },
     readonly: {
+        type: Boolean,
+        default: false,
+    },
+    clearable: {
         type: Boolean,
         default: false,
     },
@@ -70,7 +75,7 @@ const [model, modifiers] = defineModel<string | number | null>({
         >
             {{ label }}
         </Label>
-        <div class="flex">
+        <div class="flex relative">
             <Label
                 v-if="label && variant === 'horizontal'"
                 class="h-10 flex items-center border px-2 rounded-l bg-secondary text-xs"
@@ -91,9 +96,16 @@ const [model, modifiers] = defineModel<string | number | null>({
                 :readonly
                 :autofocus
                 :class="[label && variant === 'horizontal' ? 'rounded-l-none flex-1' : '', inputClass]"
-                class="h-10"
+                class="h-10 read-only:bg-muted read-only:text-muted-foreground"
                 @update:model-value="!modifiers.lazy && (model = $event)"
                 @change="modifiers.lazy && (model = $event.target.value)"
+            />
+
+            <Icon
+                v-if="clearable && model"
+                name="x"
+                class="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+                @click="model = ''"
             />
 
             <slot name="append" />

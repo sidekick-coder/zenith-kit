@@ -83,7 +83,7 @@ defineProps({
                         :readonly
                         :autofocus
                         :step
-                        class="h-10 flex-1"
+                        class="h-10 flex-1 read-only:bg-muted read-only:text-muted-foreground"
                         v-bind="componentField"
                     />
                     
