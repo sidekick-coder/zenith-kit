@@ -168,6 +168,7 @@ export default class HttpService {
             this.logger.info('server started', {
                 url,
                 env: this.env.get('NODE_ENV'),
+                dataPath: this.env.get('ZENITH_DATA_PATH'),
             })
 
             this.emmitter.emit('http:started')
