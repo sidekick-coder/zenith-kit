@@ -10,7 +10,7 @@ export default class UserEntity extends compose(BaseEntity, TimestampMixin, Soft
     public email: string
     public name: string
     public username: string
-    public password?: string
+    public password: string
     public verified_at?: Date | string | null
 
     public permissions?: Permission[]
@@ -27,5 +27,17 @@ export default class UserEntity extends compose(BaseEntity, TimestampMixin, Soft
         const b = secondName[0].toUpperCase()
 
         return a + b
+    }
+
+    public toJSON() {
+        return {
+            id: this.id,
+            email: this.email,
+            name: this.name,
+            username: this.username,
+            verified_at: this.verified_at,
+            permissions: this.permissions,
+            roles: this.roles,
+        }
     }
 }

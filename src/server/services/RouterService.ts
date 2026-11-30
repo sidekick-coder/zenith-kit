@@ -266,7 +266,7 @@ export default class RouterService<C = {}> extends compose(Hooks) {
     }
 
     public addSource(source: RouterSource) {
-        this.addFileBaseRoutes(source.directory, {
+        return this.addFileBaseRoutes(source.directory, {
             identifier: source.id,
             prefix: source.prefix,
         })

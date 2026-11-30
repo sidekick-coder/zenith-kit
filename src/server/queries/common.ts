@@ -12,6 +12,9 @@ export type UpdateFrom<T extends keyof Database> = ReturnType<typeof db.updateTa
 export type DeleteFrom<T extends keyof Database> = ReturnType<typeof db.deleteFrom<T>>
 
 export type SelectBuilder<T extends keyof Database> = SelectQueryBuilder<Database, T, Selectable<Database[T]>>
+export type InsertBuilder<T extends keyof Database> = ReturnType<typeof db.insertInto<T>>
+export type UpdateBuilder<T extends keyof Database> = ReturnType<typeof db.updateTable<T>>
+export type DeleteBuilder<T extends keyof Database> = ReturnType<typeof db.deleteFrom<T>>
 export type ExpressionBuilder<T extends keyof Database> = KExpressionBuilder<Database, T>
 
 export const now = ()  => sql<string>`CURRENT_TIMESTAMP`

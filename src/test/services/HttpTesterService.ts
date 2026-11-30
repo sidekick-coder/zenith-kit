@@ -1,7 +1,5 @@
-import tokenRepository from "@sidekick-coder/zenith-kit/server/facades/tokenRepository"
-import userRepository from "@sidekick-coder/zenith-kit/server/facades/userRepository"
-import BaseException from "@sidekick-coder/zenith-kit/shared/exceptions/BaseException"
-import UserEntity from "@sidekick-coder/zenith-kit/shared/entities/UserEntity"
+import { repositories } from "@sidekick-coder/zenith-kit/server"
+import { UserEntity, BaseException } from "@sidekick-coder/zenith-kit/shared"
 import type HttpService from "@sidekick-coder/zenith-kit/server/services/HttpService"
 import supertest, { type Test } from 'supertest'
 
@@ -20,7 +18,6 @@ export default class HttpTesterService {
         this.http = options.http
         this.request = supertest(this.http.getExpressApp()) as any
     }
-
 
     public create(request: Test) {
         for (const [key, value] of Object.entries(this.headers)) {
@@ -44,7 +41,7 @@ export default class HttpTesterService {
     }
 
     public async loginByUser(user: UserEntity) {
-        const token = await tokenRepository.generate({
+        const token = await repositories.tokens.generate({
             user_id: user.id,
         })
 
@@ -52,7 +49,7 @@ export default class HttpTesterService {
     }
 
     public async loginByUsername(username: string) {
-        const user = await userRepository.findOne({ username })
+        const user = await repositories.users.findOne({ username })
 
         if (!user) {
             throw new BaseException('User not found')

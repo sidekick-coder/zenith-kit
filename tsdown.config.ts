@@ -86,6 +86,7 @@ configs.push({
             '@vitejs/plugin-vue',
             '@tailwindcss/vite',
             '@aws-sdk/client-s3',
+            '@sidekick-coder/zenith-kit/shared',
         ]
     },
     hooks(hooks) {

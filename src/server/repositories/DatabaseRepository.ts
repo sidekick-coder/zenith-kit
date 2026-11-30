@@ -16,6 +16,7 @@ export interface FindManyOptions {
     offset?: number
     orderBy?: string | string[]
     orderDirection?: 'asc' | 'desc' | ('asc' | 'desc')[]
+    apply?: (eb: any) => any
 }
 
 export interface PaginateOptions {

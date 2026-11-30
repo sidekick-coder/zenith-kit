@@ -1,9 +1,17 @@
-import { undeleted } from '#server/queries/softDelete.ts'
 import type HasherService from './HasherService.ts'
-import database from '#server/facades/database.ts'
 import type TokenRepository from '#server/repositories/TokenRepository.ts'
 import UserEntity from '#shared/entities/UserEntity.ts'
 import type UserRepository from '#server/repositories/UserRepository.ts'
+import type AuthNotifyService from './AuthNotifyService.ts'
+import config from '#server/facades/config.ts'
+import { BaseException } from '#shared/index.ts'
+import { makeUrl } from '#server/utils/makeUrl.ts'
+
+export interface AuthEvents {
+    'auth:registered': {
+        auth: AuthService
+    }
+}
 
 export interface LoginCredentials {
     uuid: string
@@ -31,10 +39,11 @@ export default class AuthService {
     public static __container_entry_key = 'AuthService'
 
     public hasher: HasherService
-    public userRepository: UserRepository
-    public tokenRepository: TokenRepository
+    public users: UserRepository
+    public tokens: TokenRepository
+    public notifyer: AuthNotifyService | null = null
 
-    public static create(){
+    public static create() {
         return new AuthService()
     }
 
@@ -43,21 +52,24 @@ export default class AuthService {
         return this
     }
 
-    public setUserRepository(userRepository: UserRepository) {
-        this.userRepository = userRepository
+    public setUserRepository(users: UserRepository) {
+        this.users = users
         return this
     }
 
-    public setTokenRepository(tokenRepository: TokenRepository) {
-        this.tokenRepository = tokenRepository
+    public setTokenRepository(tokens: TokenRepository) {
+        this.tokens = tokens
         return this
     }
 
-    // private tokenService = new TokenService()
+    public setNotifyer(notifyer: AuthNotifyService) {
+        this.notifyer = notifyer
+        return this
+    }
 
     async createTokenForUser(userId: number, type: string = 'auth', expiresInHours?: number) {
         // Create auth token on successful login
-        const entity = await this.tokenRepository.generate({
+        const entity = await this.tokens.generate({
             user_id: userId,
             type: type,
             expires_in_hours: expiresInHours || 24 // Token expires in 24 hours by default
@@ -69,14 +81,9 @@ export default class AuthService {
     async login(credentials: LoginCredentials): Promise<AuthResult> {
         const { uuid, password } = credentials
 
-        const user = await this.userRepository.db.selectFrom('users')
-            .selectAll()
-            .where((eb) => eb.or([
-                eb('email', '=', uuid),
-                eb('username', '=', uuid),
-            ]))
-            .where(undeleted)
-            .executeTakeFirst()
+        const user = await this.users.findOne({
+            uuid: uuid,
+        })
 
         if (!user) {
             return {
@@ -106,19 +113,14 @@ export default class AuthService {
         }
 
         // Create auth token on successful login
-        const token = await this.tokenRepository.generate({
+        const token = await this.tokens.generate({
             user_id: user.id,
             type: 'auth',
             expires_in_hours: 24 // Token expires in 24 hours
         })
 
         return {
-            user: UserEntity.from({
-                id: user.id,
-                username: user.username,
-                email: user.email,
-                verified_at: user.verified_at
-            }),
+            user,
             token: token.token,
             success: true,
             message: 'Login successful'
@@ -138,7 +140,7 @@ export default class AuthService {
             return null
         }
 
-        const token = await this.tokenRepository.findActiveToken(tokenValue)
+        const token = await this.tokens.findActiveToken(tokenValue)
 
         if (!token) {
             return null
@@ -150,52 +152,82 @@ export default class AuthService {
             return null
         }
 
-        return await this.userRepository.findById(token.user_id)
+        return await this.users.findById(token.user_id)
     }
 
-    async register(credentials: RegisterCredentials): Promise<AuthResult> {
+    public async sendVerificationEmail(user: UserEntity): Promise<void> {
+        if (!this.notifyer) {
+            throw new BaseException('Email notifyer is set', 500)
+        }
+
+        const token = await this.tokens.generate({
+            user_id: user.id,
+            type: 'email_verification',
+            expires_in_hours: 24 // Token expires in 24 hours
+        })
+        
+        const url = makeUrl('/api/auth/verify-email', {
+            query: {
+                token: token.token
+            }
+        })
+
+        await this.notifyer.sendEmailVerification({
+            user,
+            url
+        })
+    }
+
+    async register(credentials: RegisterCredentials) {
+        const registrationEnabled = config.get('auth.enable_registration', false)
+        const verificationEnabled = config.get('auth.enable_email_verification', false)
+
+        if (!registrationEnabled) {
+            throw new BaseException('Registration is disabled', 403)
+        }
+
         const { username, email, password } = credentials
 
-        // Check if user already exists
-        const existingUser = await database.selectFrom('users')
-            .selectAll()
-            .where((eb) => eb.or([
+        const exists = await this.users.findOne({
+            email: email,
+            apply: q => q.where(eb => eb.or([
                 eb('email', '=', email),
                 eb('username', '=', username),
             ]))
-            .where(undeleted)
-            .executeTakeFirst()
+        })
 
-        if (existingUser) {
-            return {
-                user: null,
-                success: false,
-                message: 'User already exists with this email or username'
-            }
+        if (exists) {
+            throw new BaseException('User already exists with this username', 400)
         }
 
-        // Create new user
-        const newUser = await this.userRepository.create({
+        const data = {
             name: username,
             username,
             email,
-            password: password,
-            verified_at: new Date().toISOString()
-        })
-
-        return {
-            user: UserEntity.from({
-                id: newUser.id!,
-                username: newUser.username,
-                email: newUser.email,
-                verified_at: newUser.verified_at
-            }),
-            success: true,
-            message: 'Registration successful'
+            password: await this.hashPassword(password),
+            verified_at: new Date() as Date | string | null
         }
+
+        if (verificationEnabled && !this.notifyer) {
+            throw new BaseException('Email verification is enabled but no notifyer is set', 500)
+        }
+
+        if (verificationEnabled) {
+            data.verified_at = null
+        }
+
+        const user = await this.users.create(data)
+
+        if (verificationEnabled) {
+            await this.sendVerificationEmail(user)
+        }
+
+        return user
     }
+
 
     async logout(tokenValue: string): Promise<boolean> {
-        return this.tokenRepository.revoke(tokenValue)
+        return this.tokens.revoke(tokenValue)
     }
+
 }
