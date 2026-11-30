@@ -13,7 +13,7 @@ export default class CookieMapEntity extends Base {
     constructor(request: Request, response: Response) {
         super({
             cookies: new Map<string, string>(Object.entries(request.cookies)),
-            prefix: config.get('cookie.prefix', '')
+            prefix: config.get('http.cookie.prefix', '')
         })
 
         this.request = request
