@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
     AlertDialog,
-    AlertDialogAction,
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -10,9 +9,10 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '#client/components/ui/alert-dialog'
+import ZButton from '#client/components/ZButton.vue'
+import type { PropType } from 'vue';
 
-
-defineProps({
+const props = defineProps({
     title: {
         type: String,
         default: () => $t('Are you sure?')
@@ -20,6 +20,10 @@ defineProps({
     description: {
         type: String,
         default: () => $t('This action cannot be undone.')
+    },
+    handler: {
+        type: Function as PropType<null | (() => void | Promise<void>)>,
+        default: null,
     }
 })
 
@@ -27,10 +31,45 @@ const emit = defineEmits<{
     confirm: []
 }>()
 
+const open = defineModel<boolean>('open', {
+    type: Boolean,
+    default: false,
+})
+
+const loading = defineModel<boolean>('loading', {
+    type: Boolean,
+    default: false,
+})
+
+async function execute() {
+    loading.value = true
+
+    const [error] = await $try(() => props.handler!())
+
+    if (error) {
+        console.error(error)
+    }
+
+    loading.value = false
+
+}
+
+async function onConfirm() {
+    if (props.handler) {
+        await execute()
+    }
+
+    if (!props.handler) {
+       emit('confirm')
+    }
+
+    open.value = false
+}
+
 </script>
 
 <template>
-    <AlertDialog>
+    <AlertDialog v-model:open="open">
         <AlertDialogTrigger>
             <slot />
         </AlertDialogTrigger>
@@ -43,9 +82,9 @@ const emit = defineEmits<{
             </AlertDialogHeader>
             <AlertDialogFooter>
                 <AlertDialogCancel>{{ $t('Cancel') }}</AlertDialogCancel>
-                <AlertDialogAction @click="emit('confirm')">
+                <ZButton :loading="loading" @click="onConfirm">
                     {{ $t('Confirm') }}
-                </AlertDialogAction>
+                </ZButton>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>

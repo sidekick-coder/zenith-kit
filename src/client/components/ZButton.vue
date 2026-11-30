@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, resolveComponent } from 'vue'
+import { computed, resolveComponent, type PropType } from 'vue'
 import Icon from './Icon.vue'
 import UiButton from '#client/components/ui/button/Button.vue'
 const RouterLink = resolveComponent('RouterLink')
+
 const props = defineProps({
     label: {
         type: String,
@@ -24,6 +25,10 @@ const props = defineProps({
         type: String,
         default: null,
     },
+    handler: {
+        type: Function as PropType<null | (() => void | Promise<void>)>,
+        default: null,
+    }
 })
 
 defineOptions({ inheritAttrs: false, })
@@ -37,9 +42,25 @@ const emit = defineEmits<{
     (e: 'click', event: Event): void
 }>()
 
+async function onHandler() {
+    loading.value = true
+
+    const [error] = await $try(() => props.handler!())
+
+    if (error) {
+        console.error(error)
+    }
+
+    loading.value = false
+}
+
 function onClick(e: Event) {
     if (props.href) {
         return
+    }
+
+    if (props.handler) {
+        return onHandler()
     }
 
     emit('click', e)
