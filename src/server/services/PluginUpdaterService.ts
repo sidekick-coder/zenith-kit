@@ -1,7 +1,7 @@
 import type PluginEntity from "#server/entities/PluginEntity.ts"
 import logger from "#server/facades/logger.ts"
 import { GitGateway } from "#server/gateways/GitGateway.ts"
-import type { LoggerService } from "#shared/index.ts"
+import { tryCatch, type LoggerService } from "#shared/index.ts"
 
 export interface RemoteOptions {
     repository: string
@@ -46,6 +46,21 @@ export default class PluginUpdaterService {
         }
     }
 
+    private async updateBranch(git: GitGateway, branch: string) {
+        await git.run(`checkout -B ${branch} ${this.remoteName}/${branch}`)
+        await git.run(`reset --hard HEAD`)
+        await git.run(`clean -fd`)
+    }
+
+    private async updateBrances(git: GitGateway, branches: string[]) {
+        for (const branch of branches) {
+            const [error] = await tryCatch(() => this.updateBranch(git, branch))
+
+            if (error) {
+                throw error 
+            }
+        }
+    }
 
     private async update(git: GitGateway) {
         const head = await git.run('rev-parse HEAD').then(output => output.trim())
@@ -58,22 +73,13 @@ export default class PluginUpdaterService {
                 .map(line => line.split('\t')[1].replace('refs/heads/', ''))
         )
 
-        for (const branch of branches) {
-            const hasLocalBranch = await git.run(`rev-parse --verify ${branch}`).then(() => true, () => false)
-
-            if (!hasLocalBranch) {
-                await git.run(`checkout -b ${branch} ${this.remoteName}/${branch}`)
-            }
-
-            if (hasLocalBranch) {
-                await git.run(`checkout ${branch}`)
-            }
-
-            await git.run(`pull ${this.remoteName} ${branch}`)
-        }
+        const [error] = await tryCatch(() => this.updateBrances(git, branches))
 
         await git.run(`checkout ${head}`)
 
+        if (error) {
+            throw error 
+        }
     }
 
     public async remote(plugin: PluginEntity, options: RemoteOptions) {
@@ -86,7 +92,8 @@ export default class PluginUpdaterService {
 
         await this.setRemote(git, options.repository)
 
-        await this.update(git)
+        return this.update(git)
+
     }
 
     public async bundle(plugin: PluginEntity, options: BundleOptions) {
@@ -96,9 +103,10 @@ export default class PluginUpdaterService {
             debug: true,
         })
 
+
         await this.setRemote(git, options.filename)
 
-        await this.update(git)
+        return this.update(git)
     }
 }
 

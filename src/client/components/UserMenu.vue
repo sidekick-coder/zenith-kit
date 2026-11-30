@@ -18,7 +18,6 @@ import {
 } from '#client/components/ui/dropdown-menu/index.ts'
 import {
     SidebarMenu,
-    SidebarMenuButton,
     SidebarMenuItem,
     useSidebar,
 } from '#client/components/ui/sidebar/index.ts'
@@ -33,10 +32,6 @@ interface Link {
 }
 
 defineProps({
-    mode: {
-        type: String as () => 'default' | 'compact',
-        default: 'default',
-    },
     links: {
         type: Array as () => Link[],
         default: () => [],
@@ -69,21 +64,26 @@ async function handleLogout() {
         <SidebarMenuItem>
             <DropdownMenu>
                 <DropdownMenuTrigger as-child>
-                    <div class="border data-[state=open]:border-primary cursor-pointer rounded-lg hover:border-primary">
-                        <Avatar
-                            class="h-8 w-8 rounded-lg data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
-                            <AvatarFallback class="rounded-lg">
-                                {{ userInitials }}
-                            </AvatarFallback>
-                        </Avatar>
+                    <div>
+                        <slot name="trigger">
+                            <div
+                                class="data-[state=open]:bg-muted cursor-pointer rounded-lg hover:bg-muted/50 flex px-4 py-2 items-center gap-4"
+                            >
+                                <Avatar
+                                    class="h-8 w-8 rounded-lg data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                                >
+                                    <AvatarFallback class="rounded-lg">
+                                        {{ userInitials }}
+                                    </AvatarFallback>
+                                </Avatar>
 
-                        <template v-if="mode === 'default'">
-                            <div class="grid flex-1 text-left text-sm leading-tight">
-                                <span class="truncate font-medium">{{ userName }}</span>
-                                <span class="truncate text-xs">{{ userEmail }}</span>
+                                <div class="grid flex-1 text-left text-sm leading-tight">
+                                    <span class="truncate font-medium">{{ userName }}</span>
+                                    <span class="truncate text-xs">{{ userEmail }}</span>
+                                </div>
+                                <Icon name="ChevronsUpDown" class="ml-auto size-4" />
                             </div>
-                            <Icon name="ChevronsUpDown" class="ml-auto size-4" />
-                        </template>
+                        </slot>
                     </div>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent class="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
