@@ -67,17 +67,6 @@ export default class AuthService {
         return this
     }
 
-    async createTokenForUser(userId: number, type: string = 'auth', expiresInHours?: number) {
-        // Create auth token on successful login
-        const entity = await this.tokens.generate({
-            user_id: userId,
-            type: type,
-            expires_in_hours: expiresInHours || 24 // Token expires in 24 hours by default
-        })
-
-        return entity
-    }
-
     async login(credentials: LoginCredentials): Promise<AuthResult> {
         const { uuid, password } = credentials
 
@@ -166,6 +155,7 @@ export default class AuthService {
             expires_in_hours: 24 // Token expires in 24 hours
         })
         
+        // api request url for email verification
         const url = makeUrl('/api/auth/verify-email', {
             query: {
                 token: token.token
@@ -173,6 +163,30 @@ export default class AuthService {
         })
 
         await this.notifyer.sendEmailVerification({
+            user,
+            url
+        })
+    }
+
+    public async sendPasswordResetEmail(user: UserEntity): Promise<void> {
+        if (!this.notifyer) {
+            throw new BaseException('Email notifyer is set', 500)
+        }
+
+        const token = await this.tokens.generate({
+            user_id: user.id,
+            type: 'password_reset',
+            expires_in_hours: 1 // Token expires in 1 hour
+        })
+        
+        // page url for password reset
+        const url = makeUrl('/auth/reset-password', {
+            query: {
+                token: token.token
+            }
+        })
+
+        await this.notifyer.sendPasswordReset({
             user,
             url
         })
@@ -204,7 +218,7 @@ export default class AuthService {
             name: username,
             username,
             email,
-            password: await this.hashPassword(password),
+            password: password,
             verified_at: new Date() as Date | string | null
         }
 
@@ -226,8 +240,32 @@ export default class AuthService {
     }
 
 
-    async logout(tokenValue: string): Promise<boolean> {
-        return this.tokens.revoke(tokenValue)
+    async logout(value: string): Promise<boolean> {
+        return this.tokens.revokeByToken(value)
+    }
+
+    public async verify(value: string): Promise<UserEntity> {
+        const token = await this.tokens.findOneOrFail({
+            token: value,
+            type: 'email_verification',
+            active: true,
+        })
+
+        return this.users.verifyById(token.user_id)
+    }
+
+    public async resetPassword(tokenValue: string, newPassword: string) {
+        const token = await this.tokens.findOneOrFail({
+            token: tokenValue,
+            type: 'password_reset',
+            active: true,
+        })
+
+        await this.users.updateById(token.user_id, {
+            password: newPassword
+        })
+
+        await this.tokens.revoke(token)
     }
 
 }

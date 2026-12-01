@@ -1,11 +1,13 @@
-import DatabaseRepository from '#server/repositories/DatabaseRepository.ts'
-import type { Token } from '#shared/schemas/tokenSchema.ts'
+import { validator } from '#shared/index.ts'
+import type { TokenSchema } from '#shared/schemas/tokenSchema.ts'
 import { randomBytes } from 'crypto'
+import DatabaseRepository2 from './DatabaseRepository2'
 
 export interface TokenRepositoryQueryOptions {
     id?: number | number[]
-    search?: string
     type?: string | string[]
+    token?: string
+    active?: boolean
 }
 
 export interface TokenRepositoryGenerateOptions {
@@ -14,64 +16,58 @@ export interface TokenRepositoryGenerateOptions {
     expires_in_hours?: number
 }
 
-export default class TokenRepository extends DatabaseRepository<Token, Token['id'], TokenRepositoryQueryOptions> {
+export default class TokenRepository extends DatabaseRepository2<'tokens', 'id', TokenRepositoryQueryOptions, TokenSchema> {
     public autoCreatedAt: boolean = true
     public autoUpdatedAt: boolean = false
 
-    constructor(db: DatabaseRepository['db']) {
+    constructor(db: TokenRepository['db']) {
         super(db, 'tokens', 'id')
     }
 
-    public query(options?: TokenRepositoryQueryOptions) {
-        let qb = super.query(options as any)
+    public query(payload: TokenRepositoryQueryOptions = {}) {
+        let qb = super.query(payload as any)
 
-        if (options?.id) {
-            const ids = Array.isArray(options.id) ? options.id : [options.id]
+        const options = validator.validate(payload, v => v.object({
+            id: v.optional(v.extras.array(v.number()), []),
+            type: v.optional(v.extras.array(v.string()), []),
+            token: v.optional(v.string()),
+            active: v.optional(v.boolean())
+        }))
 
-            qb = qb.where('id', 'in', ids)
+        if (options.id.length) {
+            qb = qb.where('id', 'in', options.id)
         }
 
-        if (options?.search) {
-            qb = qb.where('name', 'like', `%${options.search}%`)
+        if (options.type.length) {
+            qb = qb.where('type', 'in', options.type)
         }
 
-        if (options?.type) {
-            const types = Array.isArray(options.type) ? options.type : [options.type]
+        if (options.token) {
+            qb = qb.where('token', '=', options.token)
+        }
 
-            qb = qb.where('type', 'in', types)
+        if (options.active) {
+            qb = qb.where('expires_at', '>', new Date().toISOString())
         }
 
         return qb
     }
 
-    public async findByToken(token: string): Promise<Token | null> {
-        let qb = this.query() as any
-
-        qb = qb.selectAll()
-
-        qb = qb.where('token', '=', token)
-
-        const item = await qb.executeTakeFirst()
-
-        return item || null
+    public async findByToken(token: string) {
+        return this.findOne({
+            token
+        })
     }
 
-    public async findActiveToken(value: string): Promise<Token | null> {
+    public async findActiveToken(value: string) {
+        return this.findOne({
+            token: value,
+            active: true
+        })
+    }
+
+    async isTokenValid(value: string): Promise<boolean> {
         const token = await this.findByToken(value)
-
-        if (!token) {
-            return null
-        }
-
-        if (token.expires_at && new Date(token.expires_at) < new Date()) {
-            return null
-        }
-
-        return token
-    }
-
-    async isTokenValid(tokenValue: string): Promise<boolean> {
-        const token = await this.findByToken(tokenValue)
 
         if (!token) {
             return false
@@ -101,15 +97,23 @@ export default class TokenRepository extends DatabaseRepository<Token, Token['id
         })
     }
 
-    async revoke(tokenValue: string): Promise<boolean> {
-        const token = await this.findByToken(tokenValue)
-
-        if (!token) {
-            return false
-        }
-
+    async revoke(token: TokenSchema): Promise<boolean> {
         await this.deleteById(token.id)
 
         return true
+    }
+
+    async revokeByToken(value: string): Promise<boolean> {
+        const token = await this.findOneOrFail({
+            token: value
+        })
+
+        return this.revoke(token)
+    }
+
+    async cleanup(){
+        await this.deleteMany({
+            apply: (query) => query.where('expires_at', '<', new Date().toISOString())
+        })
     }
 }

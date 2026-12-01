@@ -2,7 +2,7 @@ import type { Selectable } from 'kysely'
 import BaseException from '#shared/exceptions/BaseException.ts'
 import { now, type SelectBuilder } from '#server/queries/common.ts'
 import { set } from 'lodash-es'
-import type { DatabaseContract } from '#server/contracts/DatabaseContract.ts'
+import type { DatabaseContract } from '#server/contracts/database.ts'
 import type DatabaseGateway from '#server/gateways/DatabaseGateway.ts'
 
 interface Pagination<T = any> {
@@ -150,6 +150,16 @@ export default class DatabaseRepository2<
         }
 
         return result[0]
+    }
+
+    async findOneOrFail(options?: Omit<FindManyOptions<TTable> & TOptions, 'limit'>): Promise<TEntity> {
+        const item = await this.findOne(options)
+
+        if (!item) {
+            throw new BaseException('Item not found', 404)
+        }
+
+        return item
     }
 
     async findById(id: Selectable<DatabaseContract[TTable]>[TPrimaryKey], options?: TOptions): Promise<TEntity | null> {
