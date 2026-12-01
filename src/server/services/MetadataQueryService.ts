@@ -1,5 +1,5 @@
 import type { ExpressionBuilder } from 'kysely'
-import type { DatabaseContract as Database } from '#server/contracts/DatabaseContract.ts'
+import type { DatabaseContract as Database } from '#server/contracts/database.ts'
 
 export interface Metadafilter {
     eq?: string,

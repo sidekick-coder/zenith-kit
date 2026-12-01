@@ -1,13 +1,13 @@
-import type { Token } from '@sidekick-coder/zenith-kit/shared'
-import type { Middleware, } from '#server/contracts/RouterContract.ts'
+import type { TokenSchema } from '@sidekick-coder/zenith-kit/shared'
+import type { Middleware, } from '#server/contracts/router.ts'
 import type User from '#shared/entities/UserEntity.ts'
 import tokenRepository from '#server/facades/tokenRepository.ts'
 import userRepository from '#server/facades/userRepository.ts'
-import type { HttpContext } from '#server/contracts/HttpContextContract.ts'
+import type { HttpContext } from '#server/contracts/http.ts'
 
 export interface AuthSilenceMiddlewareContext {
     user?: User
-    token?: Token
+    token?: TokenSchema
 }
 
 export default class AuthSilenceMiddleware implements Middleware {

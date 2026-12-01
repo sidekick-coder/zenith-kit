@@ -1,7 +1,7 @@
 import ms from 'ms'
 import Base from '#shared/entities/FileEntity.ts'
 import drive from '#server/facades/drive.ts'
-import type { DriveUrlOptions } from '#server/contracts/DriveContract.ts'
+import type { DriveUrlOptions } from '#server/contracts/drive.ts'
 
 interface URLCache {
     url: string

@@ -2,7 +2,7 @@ import { CreateTableBuilder  } from 'kysely'
 import type { ExpressionBuilder } from 'kysely'
 import type { Selectable } from 'kysely'
 import { now } from './common.ts'
-import type { DatabaseContract as Database } from '#server/contracts/DatabaseContract.ts'
+import type { DatabaseContract as Database } from '#server/contracts/database.ts'
 import db from '#server/facades/database.ts'
 
 type WhereCapable<QB> = {

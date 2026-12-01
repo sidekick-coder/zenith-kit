@@ -1,7 +1,7 @@
 import fs from 'fs'
 import DriveEntry from '#shared/entities/DriveEntryEntity.ts'
 import BaseException from '#shared/exceptions/BaseException.ts'
-import type { DriveUrlOptions } from '#server/contracts/DriveContract.ts'
+import type { DriveUrlOptions } from '#server/contracts/drive.ts'
 import BaseDrive from '#server/gateways/DriveBaseGateway.ts'
 import DriveS3 from '#server/gateways/DriveS3Gateway.ts'
 import type LoggerService from '#shared/services/LoggerService.ts'

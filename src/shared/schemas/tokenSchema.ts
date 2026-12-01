@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 
-export type Token = v.InferOutput<typeof tokenSchema>
+export type TokenSchema = v.InferOutput<typeof tokenSchema>
 
 export const tokenSchema = v.object({
     id: v.number(),

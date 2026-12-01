@@ -1,5 +1,5 @@
 import { set } from 'lodash-es'
-import type { DatabaseContract as  Database } from '#server/contracts/DatabaseContract.ts'
+import type { DatabaseContract as  Database } from '#server/contracts/database.ts'
 import db from '#server/facades/database.ts'
 import MetadataService from '#server/services/MetadataService.ts'
 

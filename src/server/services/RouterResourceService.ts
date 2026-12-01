@@ -1,9 +1,9 @@
 import type Router from './RouterService.ts'
-import type { Middleware } from '#server/contracts/RouterContract.ts'
+import type { Middleware } from '#server/contracts/router.ts'
 import { compose } from '#shared/utils/compose.ts'
 import Hooks from '#shared/mixins/HooksMixin.ts'
 import type Route from '#server/entities/RouteEntity.ts'
-import type { HttpContext } from '#server/contracts/HttpContextContract.ts'
+import type { HttpContext } from '#server/contracts/http.ts'
 
 export type ResourceMethod = 'index' | 'show' | 'store' | 'update' | 'destroy'
 

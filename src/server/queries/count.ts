@@ -1,5 +1,5 @@
 import type { SelectFrom } from './common.ts'
-import type { DatabaseContract as Database } from '#server/contracts/DatabaseContract.ts'
+import type { DatabaseContract as Database } from '#server/contracts/database.ts'
 import db from '#server/facades/database.ts'
 
 export interface CountOptions<T extends keyof Database> {

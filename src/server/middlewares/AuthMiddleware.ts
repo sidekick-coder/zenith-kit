@@ -1,11 +1,11 @@
-import type { Token } from '#shared/schemas/tokenSchema.ts'
+import type { TokenSchema } from '#shared/schemas/tokenSchema.ts'
 import type UserEntity from '#shared/entities/UserEntity.ts'
-import type { Middleware, } from '#server/contracts/RouterContract.ts'
+import type { Middleware, } from '#server/contracts/router.ts'
 import BaseException from '#shared/exceptions/BaseException.ts'
 
 export type AuthMiddlewareContext = {
     user: UserEntity
-    token: Token
+    token: TokenSchema
 }
 
 export default class AuthMiddleware implements Middleware {

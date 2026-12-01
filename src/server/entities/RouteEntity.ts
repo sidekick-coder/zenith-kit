@@ -1,5 +1,5 @@
 import qs from 'qs'
-import type { RouterHandler as Handler, Middleware } from '#server/contracts/RouterContract.ts'
+import type { RouterHandler as Handler, Middleware } from '#server/contracts/router.ts'
 
 type RouteMethod = 'get'
     | 'GET'

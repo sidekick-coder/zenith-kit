@@ -1,7 +1,7 @@
 import type { AuthSilenceMiddlewareContext } from './AuthSilenceMiddleware.ts'
 import type {
     Middleware, 
-} from '#server/contracts/RouterContract.ts'
+} from '#server/contracts/router.ts'
 
 import Acl from '#server/entities/AclEntity.ts'
 import Permission from '#shared/entities/PermissionEntity.ts'

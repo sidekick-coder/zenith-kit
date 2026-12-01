@@ -1,4 +1,4 @@
-import type { HttpContext } from "./HttpContextContract";
+import type { HttpContext } from "./http.ts";
 
 export interface Redirect {
     redirect: string;

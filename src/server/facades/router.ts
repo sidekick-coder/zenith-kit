@@ -1,4 +1,4 @@
-import type { HttpContext } from '#server/contracts/HttpContextContract.ts'
+import type { HttpContext } from '#server/contracts/http.ts'
 import RouterService from '#server/services/RouterService.ts'
 import container from '#server/facades/container.ts'
 

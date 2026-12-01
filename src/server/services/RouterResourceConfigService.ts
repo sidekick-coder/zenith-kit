@@ -1,6 +1,6 @@
 import RouterResourceService from './RouterResourceService.ts'
 import type { RouterResourceOptions } from './RouterResourceService.ts'
-import type { HttpContext } from '#server/contracts/HttpContextContract.ts'
+import type { HttpContext } from '#server/contracts/http.ts'
 import type { ConfigModel } from '#server/mixins/ModelConfigMixin.ts'
 
 

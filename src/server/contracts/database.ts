@@ -1,5 +1,6 @@
 import type { SoftDeleteTable } from '#server/utils/addSoftDeleteColumn.ts'
 import type { TimestampTable } from '#server/utils/addTimestampColumns.ts'
+import type { TokenSchema } from '#shared/index.ts'
 import type { ColumnType, Generated } from 'kysely'
 
 export interface MigrationsTable {
@@ -22,14 +23,6 @@ export interface UserMetaTable extends TimestampTable, SoftDeleteTable {
     user_id: number
     name: string
     value: string | null
-}
-
-export interface TokenTable extends TimestampTable {
-    id: Generated<number>
-    user_id: number
-    token: string
-    type: string
-    expires_at: string | null
 }
 
 export interface RoleTable {
@@ -131,7 +124,7 @@ export interface OauthTokenTable {
 export interface DatabaseContract {
     users: UserTable
     user_metas: UserMetaTable
-    tokens: TokenTable
+    tokens: TokenSchema
     migrations: MigrationsTable
     files: FileTable
     file_metas: FileMetaTable
