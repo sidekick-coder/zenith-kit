@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import auth from '#client/facades/auth.ts'
-
-import $fetch from '#client/facades/fetcher.ts'
 import {
     Avatar,
     AvatarFallback,
@@ -22,7 +20,6 @@ import {
     useSidebar,
 } from '#client/components/ui/sidebar/index.ts'
 import Icon from '#client/components/Icon.vue'
-import toast from '#client/facades/toast.ts'
 import { useDarkMode } from '#client/components.ts'
 
 interface Link {
@@ -47,15 +44,9 @@ const userInitials = computed(() => auth.user?.initials || 'U')
 const darkMode = useDarkMode()
 
 async function handleLogout() {
-    const [error] = await $fetch.try('/auth/logout', { method: 'POST' })
-
-    if (error) {
-        return
-    }
-
-    toast.error($t('You have been logged out.'))
-
-    window.location.href = '/'
+    return auth.logout({
+        redirect: '/'
+    })
 }
 </script>
 
@@ -67,11 +58,9 @@ async function handleLogout() {
                     <div>
                         <slot name="trigger">
                             <div
-                                class="data-[state=open]:bg-muted cursor-pointer rounded-lg hover:bg-muted/50 flex px-4 py-2 items-center gap-4"
-                            >
+                                class="data-[state=open]:bg-muted cursor-pointer rounded-lg hover:bg-muted/50 flex px-4 py-2 items-center gap-4">
                                 <Avatar
-                                    class="h-8 w-8 rounded-lg data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                                >
+                                    class="h-8 w-8 rounded-lg data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
                                     <AvatarFallback class="rounded-lg">
                                         {{ userInitials }}
                                     </AvatarFallback>

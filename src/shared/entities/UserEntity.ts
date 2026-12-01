@@ -35,9 +35,12 @@ export default class UserEntity extends compose(BaseEntity, TimestampMixin, Soft
             email: this.email,
             name: this.name,
             username: this.username,
-            verified_at: this.verified_at,
             permissions: this.permissions,
             roles: this.roles,
+            verified_at: this.verified_at,
+            created_at: this.created_at,
+            updated_at: this.updated_at,
+            deleted_at: this.deleted_at,
         }
     }
 }

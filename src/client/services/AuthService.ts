@@ -21,7 +21,7 @@ export default class AuthService {
     }
 
     public async logout(options?: LogoutOptions): Promise<void> {
-        const [error] = await $fetch.try('/auth/logout', { method: 'POST' })
+        const [error] = await $fetch.try('/api/auth/logout', { method: 'POST' })
 
         if (error) {
             return
