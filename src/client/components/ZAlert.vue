@@ -11,6 +11,7 @@ import {
 } from '#client/components/ui/alert-dialog'
 import ZButton from '#client/components/ZButton.vue'
 import type { PropType } from 'vue';
+import ClientOnly from './ClientOnly.vue';
 
 const props = defineProps({
     title: {
@@ -60,7 +61,7 @@ async function onConfirm() {
     }
 
     if (!props.handler) {
-       emit('confirm')
+        emit('confirm')
     }
 
     open.value = false
@@ -69,23 +70,30 @@ async function onConfirm() {
 </script>
 
 <template>
-    <AlertDialog v-model:open="open">
-        <AlertDialogTrigger>
+    <ClientOnly>
+
+        <template #fallback>
             <slot />
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-            <AlertDialogHeader>
-                <AlertDialogTitle>{{ title }}</AlertDialogTitle>
-                <AlertDialogDescription>
-                    {{ description }}
-                </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-                <AlertDialogCancel>{{ $t('Cancel') }}</AlertDialogCancel>
-                <ZButton :loading="loading" @click="onConfirm">
-                    {{ $t('Confirm') }}
-                </ZButton>
-            </AlertDialogFooter>
-        </AlertDialogContent>
-    </AlertDialog>
+        </template>
+
+        <AlertDialog v-model:open="open">
+            <AlertDialogTrigger>
+                <slot />
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>{{ title }}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        {{ description }}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>{{ $t('Cancel') }}</AlertDialogCancel>
+                    <ZButton :loading="loading" @click="onConfirm">
+                        {{ $t('Confirm') }}
+                    </ZButton>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    </ClientOnly>
 </template>
