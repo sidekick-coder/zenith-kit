@@ -1,26 +1,39 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type PropType } from 'vue'
 import { kebabCase } from 'lodash-es'
+import { Icon as IIcon } from '@iconify/vue'
 
 const props = defineProps({
     name: {
-        type: String,
+        type: [Object, String] as PropType<any>,
         default: null
     },
+    icon: {
+        type: [Object, String] as PropType<any>,
+        default: null
+    }
 })
 
-const iconName = computed(() => {
-    if (props.name?.includes(':')) {
+
+const icon = computed(() => {
+    let result = props.icon || props.name
+
+    if (!result) {
+        return null
+    }
+
+    if (typeof result === 'string' && result.includes(':')) {
         return props.name
     }
 
-    return `lucide:${kebabCase(props.name)}`
+    if (typeof result === 'string' && !result.includes(':')) {
+        return `lucide:${kebabCase(props.name)}`
+    }
+
+    return props.icon
 })
 </script>
 
 <template>
-    <iconify-icon
-        :icon="iconName"
-        class="flex"
-    />
+    <i-icon :icon="icon" class="flex" ssr />
 </template>

@@ -35,7 +35,7 @@ export default class MenuService {
     }
 
     public list(filter: ListFilter = {}) {
-        let items = JSON.parse(JSON.stringify(Array.from(this.items.values()))) as MenuItem[]
+        let items = Array.from(this.items.values()) as MenuItem[]
 
 
         if (filter.layout) {

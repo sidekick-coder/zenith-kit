@@ -11,6 +11,6 @@ export default class MenuItem extends compose(BaseEntity) {
     public target?: '_blank' | '_self' | '_parent' | '_top'
     public group?: string
     public order?: number
-    public icon?: string
+    public icon?: any
     public parent?: string
 }
