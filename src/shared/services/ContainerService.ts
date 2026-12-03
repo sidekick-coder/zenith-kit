@@ -32,8 +32,12 @@ export default class ContainerService {
 
         const isConstructor = typeof payload !== 'string' && typeof payload !== 'symbol'
 
-        if (isConstructor && !(payload as any)?.__container_entry_key) {
-            console.warn(`Warning: The constructor ${payload?.name || payload} does not have a unique identifier. Consider adding a static property __container_entry_key to avoid potential conflicts.`)
+        if (isConstructor && !(payload as any)?.__container_entry_key && !(payload as any)?.__container_key) {
+            console.warn(`warning: The constructor ${payload?.name || payload} does not have a unique identifier. Consider adding a static property __container_key to avoid potential conflicts.`)
+        }
+
+        if (isConstructor && (payload as any)?.__container_key) {
+            key = (payload as any).__container_key
         }
 
         if (isConstructor && (payload as any)?.__container_entry_key) {
@@ -95,6 +99,8 @@ export default class ContainerService {
         })
     }
 
+    public proxy<T = unknown>(classConstructor: Constructor<T>): T
+    public proxy<T = unknown>(key: EntryKey): T
     public proxy<T = unknown>(key: EntryKey): T {
         return new Proxy({}, {
             get: (_target, prop) => {
