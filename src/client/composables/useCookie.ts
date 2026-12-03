@@ -1,4 +1,5 @@
 import container from '#client/facades/container'
+import config from '#client/facades/config'
 import { computed, ref } from 'vue'
 
 export interface CookieOptions {
@@ -30,6 +31,12 @@ export interface CookieOptions {
     partitioned?: boolean | undefined;
 }
 
+function getCookieKeyPrefixed(payload: string) {
+    const prefix = config.get('http.cookie.prefix', '')
+
+    return prefix + payload
+}
+
 export interface UseCookieOptionsWithTransform extends CookieOptions {
     parse?: (value: any) => any
     serialize?: (value: any) => string
@@ -37,7 +44,8 @@ export interface UseCookieOptionsWithTransform extends CookieOptions {
 }
 
 
-function useCookieClient(name: string, options?: CookieOptions) {
+function useCookieClient(payload: string, options?: CookieOptions) {
+    const name = getCookieKeyPrefixed(payload)
     const cookie = ref<string | null>(null)
 
     const docCookie = document.cookie
@@ -140,9 +148,10 @@ export function getCookie(name: string) {
     const isClient = 'window' in globalThis && 'document' in globalThis
 
     if (isClient) {
+        const cookieKey = getCookieKeyPrefixed(name)
         const docCookie = document.cookie
             .split('; ')
-            .find(row => row.startsWith(name + '='))
+            .find(row => row.startsWith(cookieKey + '='))
 
         if (docCookie) {
             return docCookie.split('=')[1]
