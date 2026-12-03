@@ -4,7 +4,7 @@ import router from '#client/facades/router.ts'
 import { useRouteQuery as vueUserRouteQuery } from '@vueuse/router'
 import { useRoute, useRouter } from 'vue-router'
 
-const zenithUseRouteQuery= (key: any, defaultValue: any, options: any) => {
+const zenithUseRouteQuery = (key: any, defaultValue: any, options: any) => {
     return vueUserRouteQuery(key, defaultValue, {
         route: useRoute() || route,
         router: useRouter() || router,

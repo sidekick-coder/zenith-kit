@@ -14,6 +14,7 @@ import type { HttpContext } from '#server/contracts/http.ts'
 import CookieMapEntity from '#server/entities/CookieMapEntity.ts'
 import EnvService from './EnvService.ts'
 import { createRequire } from 'module'
+import { dataPath } from '#server/utils/basePath.ts'
 
 const require = createRequire(import.meta.url)
 
@@ -168,7 +169,7 @@ export default class HttpService {
             this.logger.info('server started', {
                 url,
                 env: this.env.get('NODE_ENV'),
-                dataPath: this.env.get('ZENITH_DATA_PATH'),
+                dataPath: this.env.get('ZENITH_DATA_PATH', dataPath()),
             })
 
             this.emmitter.emit('http:started')
