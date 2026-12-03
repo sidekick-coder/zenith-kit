@@ -1,7 +1,7 @@
 import { format } from 'date-fns'
 import { get, set } from 'lodash-es'
 import * as v from 'valibot'
-import qs from 'qs'
+import * as qs from 'qs-esm'
 
 export const number = () => v.pipe(
     v.union([v.string(), v.number()]),
