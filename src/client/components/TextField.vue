@@ -2,6 +2,7 @@
 import Label from './ui/label/Label.vue'
 import { Input } from '#client/components/ui/input'
 import Icon from './Icon.vue';
+import { cn } from '#client/lib/utils.ts';
 
 defineProps({
     id: {
@@ -15,6 +16,10 @@ defineProps({
     type: {
         type: String,
         default: 'text',
+    },
+    size: {
+        type: String,
+        default: 'default',
     },
     label: {
         type: String,
@@ -67,7 +72,7 @@ const [model, modifiers] = defineModel<string | number | null>({
 })
 </script>
 <template>
-    <div>
+    <div :data-size="size" class="group/field">
         <Label
             v-if="label && variant !== 'horizontal'"
             class="mb-4"
@@ -95,8 +100,12 @@ const [model, modifiers] = defineModel<string | number | null>({
                 :autocomplete
                 :readonly
                 :autofocus
-                :class="[label && variant === 'horizontal' ? 'rounded-l-none flex-1' : '', inputClass]"
-                class="h-10 read-only:bg-muted read-only:text-muted-foreground"
+                :class="cn(
+                    label && variant === 'horizontal' ? 'rounded-l-none flex-1' : '', inputClass,
+                    'group-data-[size=default]/field:h-10',
+                    'group-data-[size=sm]/field:h-9 group-data-[size=sm]/field:text-sm',
+                    'read-only:bg-muted read-only:text-muted-foreground'
+                )"
                 @update:model-value="!modifiers.lazy && (model = $event)"
                 @change="modifiers.lazy && (model = $event.target.value)"
             />
