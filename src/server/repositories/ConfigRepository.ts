@@ -13,7 +13,7 @@ export default class ConfigRepository<
         protected config: ConfigService,
         protected key: string,
         protected primaryKey: string = 'id'
-    ) {}
+    ) { }
 
     protected getItems(): TEntity[] {
         return this.config.get<TEntity[]>(this.key, [])
@@ -27,6 +27,10 @@ export default class ConfigRepository<
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     public query(options?: TOptions): TEntity[] {
         return this.getItems()
+    }
+
+    public serialize(row: Record<string, any>): TEntity {
+        return row as TEntity
     }
 
     async count(options?: TOptions): Promise<number> {
@@ -53,19 +57,29 @@ export default class ConfigRepository<
             items = items.slice(0, options.limit)
         }
 
-        return items
+        return items.map(item => this.serialize(item as any))
     }
 
     async findOne(options?: TOptions): Promise<TEntity | null> {
         const items = this.query(options)
 
-        return items[0] ?? null
+        if (!items.length) {
+            return null
+        }
+
+        return this.serialize(items[0] as any)
     }
 
     async findById(id: string, options?: TOptions): Promise<TEntity | null> {
         const items = this.query(options)
 
-        return items.find(item => (item as any)[this.primaryKey] === id) ?? null
+        const item = items.find(item => (item as any)[this.primaryKey] === id)
+
+        if (!item) {
+            return null
+        }
+
+        return this.serialize(item as any)
     }
 
     async findByIdOrFail(id: string, options?: TOptions): Promise<TEntity> {
@@ -100,12 +114,14 @@ export default class ConfigRepository<
     async create(data: Partial<TEntity>): Promise<TEntity> {
         const items = this.getItems()
 
-        const item = {
-            [this.primaryKey]: createId(),
-            ...data,
-        } as TEntity
+        const item: any = { ...data } as TEntity
+
+        if (!item[this.primaryKey]) {
+            item[this.primaryKey] = createId()
+        }
 
         items.push(item)
+
         this.setItems(items)
 
         return item
@@ -126,6 +142,7 @@ export default class ConfigRepository<
 
     async updateById(id: string, data: Partial<TEntity>): Promise<TEntity> {
         const items = this.getItems()
+
         const index = items.findIndex(item => (item as any)[this.primaryKey] === id)
 
         if (index === -1) {
@@ -133,6 +150,7 @@ export default class ConfigRepository<
         }
 
         items[index] = { ...items[index], ...data }
+
         this.setItems(items)
 
         return items[index]
@@ -148,7 +166,9 @@ export default class ConfigRepository<
 
     async deleteMany(options?: DeleteManyOptions & TOptions): Promise<void> {
         const toDelete = this.query(options as any)
+
         const limit = options?.limit ?? toDelete.length
+
         const toDeleteIds = new Set(
             toDelete.slice(0, limit).map(item => (item as any)[this.primaryKey])
         )
