@@ -1,4 +1,5 @@
 import dotenv from 'dotenv'
+import dotenvExpand from 'dotenv-expand'
 import * as v from 'valibot'
 import type { DotenvConfigOptions } from 'dotenv'
 import BaseException from '#shared/exceptions/BaseException.ts'
@@ -14,8 +15,10 @@ export default class EnvService {
         return new EnvService()
     }
 
-    public static dotEnvConfig(options?: DotenvConfigOptions) {
-        return dotenv.config(options)
+    public static config(options?: DotenvConfigOptions) {
+        const confg = dotenv.config(options)
+
+        return dotenvExpand.expand(confg)
     }
 
     public setFiles(files: string[]) {
@@ -29,7 +32,7 @@ export default class EnvService {
     }
 
     public load() {
-        EnvService.dotEnvConfig({
+        EnvService.config({
             path: this.files,
             override: true,
             quiet: true,
