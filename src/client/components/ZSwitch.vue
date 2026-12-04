@@ -18,6 +18,10 @@ defineProps({
         type: Boolean,
         default: false,
     },
+    readonly: {
+        type: Boolean,
+        default: false,
+    },
 })
 
 defineEmits(['update:modelValue'])
@@ -38,6 +42,7 @@ defineEmits(['update:modelValue'])
         </div>
         <Switch
             :disabled
+            :readonly
             :model-value="modelValue"
             @update:model-value="$emit('update:modelValue', $event)"
         />

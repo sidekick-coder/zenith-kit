@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { computed, type PropType } from 'vue'
+import { computed, type PropType, type ClassValue, watch } from 'vue'
 import { kebabCase } from 'lodash-es'
-import { Icon as IIcon } from '@iconify/vue'
+import { iconLoaded, Icon as IIcon, loadIcons } from '@iconify/vue'
+
+defineOptions({
+    inheritAttrs: false,
+})
 
 const props = defineProps({
     name: {
@@ -24,9 +28,14 @@ const props = defineProps({
         type: String,
         default: null
     },
+    class: {
+        type: [String, Object, Array] as PropType<ClassValue>,
+        default: null
+    }
 })
 
-const icon = computed(() => {
+
+const iconName = computed(() => {
     let result = props.icon || props.name
 
     if (!result) {
@@ -43,8 +52,22 @@ const icon = computed(() => {
 
     return result
 })
+
+
+async function loadIcon() {
+    const loaded = iconLoaded(iconName.value)
+
+    if (loaded) return
+    return new Promise<void>((resolve) => {
+        loadIcons([iconName.value], () => resolve())
+    })
+}
+
+await loadIcon()
+
+watch(iconName, loadIcon)
 </script>
 
 <template>
-    <i-icon :icon="icon" class="flex" ssr :height="height || size" :width="width || size" />
+    <i-icon :icon="iconName" ssr :height="height || size" :width="width || size" :class="props.class" />
 </template>
