@@ -128,7 +128,7 @@ export default class LifecycleService {
         }
 
         for (const hook of this.list(options)) {
-            const fn = hook[method]
+            const fn = () => hook[method]()
 
             const [error] = await tryCatch(() => fn())
 
