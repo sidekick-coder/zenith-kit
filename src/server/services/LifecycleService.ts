@@ -11,7 +11,7 @@ export default class LifecycleService extends BaseLifecycleService {
             const HookClass = mod.default || mod
             const instance = new HookClass() as LifecycleHook
 
-            instance.hook_id = instance.hook_id || name
+            instance.id = instance.id || name
 
             hooks.push(instance)
         }

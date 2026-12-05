@@ -51,16 +51,16 @@ export default class LifecycleService {
         const all = Array.from(this.hooks.values())
 
         for (const hook of all) {
-            if (args.includes(hook.hook_id)) {
-                result.push(hook.hook_id)
+            if (args.includes(hook.id)) {
+                result.push(hook.id)
                 continue
             }
 
-            if (hook.hook_aliases) {
-                const matchedAlias = hook.hook_aliases.find(alias => args.includes(alias))
+            if (hook.aliases) {
+                const matchedAlias = hook.aliases.find(alias => args.includes(alias))
 
                 if (matchedAlias) {
-                    result.push(hook.hook_id)
+                    result.push(hook.id)
                 }
             }
         }
@@ -76,7 +76,7 @@ export default class LifecycleService {
 
             ids = this.mapAliases(ids)
 
-            hooks = hooks.filter(hook => !ids.includes(hook.hook_id))
+            hooks = hooks.filter(hook => !ids.includes(hook.id))
         }
 
         if (options?.include) {
@@ -84,7 +84,7 @@ export default class LifecycleService {
 
             ids = this.mapAliases(ids)
 
-            hooks = hooks.filter(hook => ids.includes(hook.hook_id))
+            hooks = hooks.filter(hook => ids.includes(hook.id))
         }
 
         hooks = orderBy(hooks, ['order'], ['asc'])
@@ -105,19 +105,15 @@ export default class LifecycleService {
         }
 
         for (const hook of instances) {
-            if (!hook.hook_id) {
-                this.logger.warn('Skipping hook without hook_id:', hook)
+            if (!hook.id) {
+                this.logger.warn('Skipping hook without id:', hook)
                 continue
             }
 
-            this.hooks.set(hook.hook_id, hook)
+            this.hooks.set(hook.id, hook)
 
             if (this.debug) {
-                this.logger.debug('add ' + hook.hook_id)
-            }
-
-            if (hook.subhooks) {
-                hook.subhooks.forEach(subhook => this.add(subhook))
+                this.logger.debug('add ' + hook.id)
             }
         }
     }
@@ -127,27 +123,22 @@ export default class LifecycleService {
 
         if (this.debug) {
             this.logger.debug(`emitting ${method} for hooks:`, {
-                hooks: hooks.map(hook => hook.hook_id)
+                hooks: hooks.map(hook => hook.id)
             })
         }
 
         for (const hook of this.list(options)) {
-            const map = {
-                register: () => Promise.all([hook.register(), hook.onRegister()]),
-                load: () => Promise.all([hook.load(), hook.onLoad()]),
-                boot: () => Promise.all([hook.boot(), hook.onBoot()]),
-                shutdown: () => Promise.all([hook.shutdown(), hook.onShutdown()]),
-            }
+            const fn = hook[method]
 
-            const [error] = await tryCatch(() => map[method]())
+            const [error] = await tryCatch(() => fn())
 
             if (error) {
-                this.onError(error, { hookId: hook.hook_id, method })
+                this.onError(error, { hookId: hook.id, method })
                 continue
             }
 
             if (this.debug) {
-                this.logger.debug(`${method} ` + hook.hook_id)
+                this.logger.debug(`${method} ` + hook.id)
             }
         }
     }
@@ -155,7 +146,7 @@ export default class LifecycleService {
     public async emit(payload: LifecycleMethod | LifecycleMethod[], options?: ListOptions): Promise<void> {
         const methods = Array.isArray(payload) ? payload : [payload]
 
-        for (const method of methods) {
+        for await (const method of methods) {
             await this.emitMethod(method, options)
         }
     }
@@ -163,7 +154,7 @@ export default class LifecycleService {
     public on(method: LifecycleMethod, handler: () => Promise<void>): void {
         const h = new LifecycleHook()
 
-        h.hook_id = `custom:${method}:${Date.now()}`
+        h.id = `custom:${method}:${Date.now()}`
 
         h[method] = handler
 
