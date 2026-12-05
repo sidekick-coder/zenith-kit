@@ -15,6 +15,7 @@ import CookieMapEntity from '#server/entities/CookieMapEntity.ts'
 import EnvService from './EnvService.ts'
 import { createRequire } from 'module'
 import { dataPath } from '#server/utils/basePath.ts'
+import { BaseException } from '#shared/index.ts'
 
 const require = createRequire(import.meta.url)
 
@@ -99,6 +100,12 @@ export default class HttpService {
             if (this.onUnhandlerRouted) {
                 return this.onUnhandlerRouted(req, res)
             }
+
+            return res.status(404).json({
+                message: 'Unhandled route',
+                url: url.pathname,
+                method: req.method,
+            })
         })
     }
 
