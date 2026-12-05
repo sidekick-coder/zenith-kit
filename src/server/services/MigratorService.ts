@@ -14,13 +14,6 @@ export interface MigrationSource {
     directory: string;
 }
 
-export interface Migration {
-    name: string;
-    source: string | null;
-    filename: string;
-    executedAt: Date | null;
-}
-
 export interface MigratorServiceListOptions {
     source?: string;
     name?: string | string[];
@@ -83,13 +76,23 @@ export default class MigratorService {
     }
 
     private async ensureMigrationsTable() {
-        await this.db.schema
-            .createTable('migrations')
+        await this.db.schema.createTable('migrations')
             .ifNotExists()
             .addColumn('name', 'varchar(255)', (col) => col.primaryKey())
             .addColumn('module', 'varchar(255)') // module will be renamed to source in future versions
             .addColumn('executed_at', 'timestamp', (col) => col.notNull())
+            .addColumn('status', 'varchar(50)', (col) => col.notNull().defaultTo('pending'))
             .execute()
+
+        const tables = await this.db.introspection.getTables()
+        const migrationsTable = tables.find(table => table.name === 'migrations')
+        const hasStatus = migrationsTable?.columns.some(column => column.name === 'status')
+
+        if (!hasStatus) {
+            await this.db.schema.alterTable('migrations')
+                .addColumn('status', 'varchar(50)', (col) => col.notNull().defaultTo('executed'))
+                .execute()
+        }
     }
 
     public async listSource(source: MigrationSource) {
@@ -113,6 +116,7 @@ export default class MigratorService {
 
             const entity = new MigrationEntity({
                 name,
+                status: 'pending',
                 source: source.id,
                 filename: fullPath,
                 executedAt: null,
@@ -142,14 +146,11 @@ export default class MigratorService {
             .execute()
 
         for (const e of executed) {
-            if (!e.source) {
-                e.source = 'root'
-            }
-
             const m = items.find(m => m.name === e.name)
 
             if (!m) continue
 
+            m.status = e.status || 'executed'
             m.executedAt = new Date(e.executed_at)
         }
 
@@ -169,18 +170,20 @@ export default class MigratorService {
     }
 
     private async migrateUp(migration: MigrationEntity): Promise<void> {
-        await migration.up(this.db)
+        const status = await migration.up(this.db)
 
         await this.db
             .insertInto('migrations')
             .values({
                 name: migration.name,
                 module: migration.source,
+                status,
                 executed_at: format(new Date(), 'yyyy-MM-dd HH:mm:ss'),
             })
             .execute()
 
-        this.logger.info(`${migration.name} migrated successfully`)
+        migration.status = status
+        this.logger.info(`${migration.name} ${status === 'skipped' ? 'skipped' : 'migrated'} successfully`)
 
     }
 
@@ -212,7 +215,7 @@ export default class MigratorService {
             }
         }
 
-        if (migration.executedAt) {
+        if (migration.status !== 'pending') {
             return {
                 name: migration.name,
                 filename: migration.filename,
@@ -291,7 +294,7 @@ export default class MigratorService {
 
         let migrations = await this.list(filters)
 
-        migrations = migrations.filter(m => !m.executedAt)
+        migrations = migrations.filter(m => m.status === 'pending')
 
         migrations.sort((a, b) => a.name.localeCompare(b.name))
 
@@ -333,7 +336,7 @@ export default class MigratorService {
 
         let migrations = await this.list(filters)
 
-        migrations = migrations.filter(m => m.executedAt)
+        migrations = migrations.filter(m => m.status === 'executed')
 
         migrations.sort((a, b) => b.name.localeCompare(a.name))
 

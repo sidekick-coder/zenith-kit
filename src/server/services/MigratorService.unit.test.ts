@@ -1,0 +1,224 @@
+import path from 'node:path'
+import Database from 'better-sqlite3'
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it
+} from 'vitest'
+import { Kysely, sql, SqliteDialect } from 'kysely'
+import MigratorService from './MigratorService.ts'
+
+describe('MigratorService', () => {
+    let db: Kysely<any>
+    let migrator: MigratorService
+
+    beforeEach(() => {
+        db = new Kysely({
+            dialect: new SqliteDialect({
+                database: new Database(':memory:')
+            })
+        })
+
+        migrator = new MigratorService({
+            db,
+            sources: [{
+                id: 'fixtures',
+                directory: path.resolve(import.meta.dirname, 'fixtures/migrations')
+            }]
+        })
+    })
+
+    afterEach(async () => {
+        await db.destroy()
+    })
+
+    it('discovers migration fixtures and creates the migrations table', async () => {
+        const migrations = await migrator.list()
+
+        expect(migrations.map(migration => migration.name)).toEqual([
+            '001_create_users',
+            '002_create_posts',
+            '003_skip_a_migration'
+        ])
+        expect(migrations.every(migration => migration.status === 'pending')).toBe(true)
+
+        const tables = await db.introspection.getTables()
+        expect(tables.map(table => table.name)).toContain('migrations')
+    })
+
+    it('adds status to an existing migrations table and preserves legacy records', async () => {
+        await db.schema
+            .createTable('migrations')
+            .addColumn('name', 'varchar(255)', column => column.primaryKey())
+            .addColumn('module', 'varchar(255)')
+            .addColumn('executed_at', 'timestamp', column => column.notNull())
+            .execute()
+        await db
+            .insertInto('migrations')
+            .values({
+                name: '001_create_users',
+                module: 'fixtures',
+                executed_at: '2026-01-01 00:00:00'
+            })
+            .execute()
+
+        const migrations = await migrator.list()
+        const users = migrations.find(migration => migration.name === '001_create_users')
+        const migrationTable = (await db.introspection.getTables())
+            .find(table => table.name === 'migrations')
+
+        expect(migrationTable?.columns.map(column => column.name)).toContain('status')
+        expect(users).toMatchObject({
+            status: 'executed',
+            executedAt: expect.any(Date)
+        })
+    })
+
+    it('up runs one migration and writes the expected SQLite table and record', async () => {
+        const result = await migrator.up()
+
+        expect(result).toHaveLength(1)
+        expect(result[0]).toMatchObject({
+            name: '001_create_users',
+            source: 'fixtures',
+            result: 'success'
+        })
+
+        const tables = await db.introspection.getTables()
+        expect(tables.map(table => table.name)).toEqual(
+            expect.arrayContaining(['migrations', 'users'])
+        )
+        expect(tables.map(table => table.name)).not.toContain('posts')
+
+        const usersColumns = await sql<{ name: string; type: string }>`
+            pragma table_info(users)
+        `.execute(db)
+        expect(usersColumns.rows.map(column => [column.name, column.type])).toEqual([
+            ['id', 'INTEGER'],
+            ['name', 'varchar(255)']
+        ])
+
+        const users = await db.selectFrom('users').selectAll().execute()
+        expect(users).toEqual([{ id: 1, name: 'Alice' }])
+
+        const records = await db.selectFrom('migrations').selectAll().execute()
+        expect(records).toHaveLength(1)
+        expect(records[0]).toMatchObject({
+            name: '001_create_users',
+            module: 'fixtures'
+        })
+        expect(records[0].executed_at).toBeTruthy()
+    })
+
+    it('up runs all remaining migrations in order', async () => {
+        const result = await migrator.latest()
+
+        expect(result.map(migration => migration.name)).toEqual([
+            '001_create_users',
+            '002_create_posts',
+            '003_skip_a_migration'
+        ])
+        expect(result.every(migration => migration.result === 'success')).toBe(true)
+
+        const posts = await db.selectFrom('posts').selectAll().execute()
+        expect(posts).toEqual([{ id: 1, user_id: 1, title: 'Hello SQLite' }])
+
+        const records = await db
+            .selectFrom('migrations')
+            .select(['name', 'module', 'status'])
+            .orderBy('name')
+            .execute()
+        expect(records).toEqual([
+            { name: '001_create_users', module: 'fixtures', status: 'executed' },
+            { name: '002_create_posts', module: 'fixtures', status: 'executed' },
+            { name: '003_skip_a_migration', module: 'fixtures', status: 'skipped' }
+        ])
+    })
+
+    it('records skipped migrations without running their up function', async () => {
+        const result = await migrator.latest()
+
+        expect(result[2]).toMatchObject({
+            name: '003_skip_a_migration',
+            result: 'success'
+        })
+
+        const migration = (await migrator.list()).find(item => item.name === '003_skip_a_migration')
+        expect(migration).toMatchObject({
+            status: 'skipped',
+            executedAt: expect.any(Date)
+        })
+
+        const record = await db
+            .selectFrom('migrations')
+            .select(['name', 'status'])
+            .where('name', '=', '003_skip_a_migration')
+            .executeTakeFirst()
+        expect(record).toEqual({
+            name: '003_skip_a_migration',
+            status: 'skipped'
+        })
+        expect((await db.introspection.getTables()).map(table => table.name)).not.toContain('skipped_table')
+    })
+
+    it('down rolls back the latest migration and removes its database record', async () => {
+        await migrator.latest()
+
+        const result = await migrator.down()
+
+        expect(result).toHaveLength(1)
+        expect(result[0]).toMatchObject({
+            name: '002_create_posts',
+            result: 'success'
+        })
+
+        const tables = await db.introspection.getTables()
+        expect(tables.map(table => table.name)).not.toContain('posts')
+        expect(tables.map(table => table.name)).toContain('users')
+
+        const records = await db.selectFrom('migrations').selectAll().execute()
+        expect(records.map(record => record.name)).toEqual([
+            '001_create_users',
+            '003_skip_a_migration'
+        ])
+    })
+
+    it('down with steps rolls back all migrations in reverse order', async () => {
+        await migrator.latest()
+
+        const result = await migrator.down(2)
+
+        expect(result.map(migration => migration.name)).toEqual([
+            '002_create_posts',
+            '001_create_users'
+        ])
+
+        const tables = await db.introspection.getTables()
+        expect(tables.map(table => table.name)).toEqual(['migrations'])
+        expect(await db.selectFrom('migrations').selectAll().execute()).toEqual([
+            expect.objectContaining({
+                name: '003_skip_a_migration',
+                status: 'skipped'
+            })
+        ])
+    })
+
+    it('fresh rolls back and reapplies all migrations', async () => {
+        await migrator.latest()
+
+        const result = await migrator.fresh()
+
+        expect(result.map(migration => migration.name)).toEqual([
+            '001_create_users',
+            '002_create_posts'
+        ])
+        expect((await db.selectFrom('users').selectAll().execute())).toEqual([
+            { id: 1, name: 'Alice' }
+        ])
+        expect((await db.selectFrom('posts').selectAll().execute())).toEqual([
+            { id: 1, user_id: 1, title: 'Hello SQLite' }
+        ])
+    })
+})
