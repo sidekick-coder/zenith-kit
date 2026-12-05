@@ -15,15 +15,17 @@ export interface MigrationSource {
 }
 
 export interface MigratorServiceListOptions {
+    limit?: number;
     source?: string;
     name?: string | string[];
+    status?: 'pending' | 'executed' | 'skipped';
 }
 
 interface MigrationResult {
     name: string;
     filename: string;
     source: string | null;
-    result: 'success' | 'failed';
+    result: MigrationEntity['status'] | 'failed';
     error?: any;
 }
 
@@ -62,6 +64,8 @@ export default class MigratorService {
     public logger: LoggerService
     public db: Kysely<any>
     public sources: MigrationSource[]
+
+    public migrations: MigrationEntity[] = []
 
     constructor(options: MigratorServiceOptions) {
         this.debug = options.debug ?? this.debug
@@ -128,7 +132,7 @@ export default class MigratorService {
         return items
     }
 
-    public async list(filters?: MigratorServiceListOptions) {
+    public async load(): Promise<void> {
         await this.ensureMigrationsTable()
 
         let items = [] as MigrationEntity[]
@@ -154,6 +158,14 @@ export default class MigratorService {
             m.executedAt = new Date(e.executed_at)
         }
 
+        items = orderBy(items, ['source', 'name'], ['asc', 'asc'])
+
+        this.migrations = items
+    }
+
+    public async list(filters?: MigratorServiceListOptions) {
+        let items = this.migrations
+
         if (filters?.source) {
             items = items.filter(m => m.source === filters.source)
         }
@@ -164,44 +176,82 @@ export default class MigratorService {
             items = items.filter(m => names.includes(m.name))
         }
 
-        items = orderBy(items, ['source', 'name'], ['asc', 'asc'])
+        if (filters?.status) {
+            items = items.filter(m => m.status === filters.status)
+        }
+
+        if (filters?.limit) {
+            items = items.slice(0, filters.limit)
+        }
 
         return items
     }
 
-    private async migrateUp(migration: MigrationEntity): Promise<void> {
-        const status = await migration.up(this.db)
+    public async migrateUp(migration: MigrationEntity): Promise<void> {
+        const trx = await this.db.startTransaction().execute()
 
-        await this.db
-            .insertInto('migrations')
-            .values({
-                name: migration.name,
-                module: migration.source,
-                status,
-                executed_at: format(new Date(), 'yyyy-MM-dd HH:mm:ss'),
-            })
-            .execute()
+        const [error] = await tryCatch(async () => {
+            const status = await migration.up(trx)
+            const executedAt = new Date()
 
-        migration.status = status
-        this.logger.info(`${migration.name} ${status === 'skipped' ? 'skipped' : 'migrated'} successfully`)
+            await trx
+                .insertInto('migrations')
+                .values({
+                    name: migration.name,
+                    module: migration.source,
+                    status,
+                    executed_at: format(executedAt, 'yyyy-MM-dd HH:mm:ss'),
+                })
+                .execute()
 
+            await trx.commit().execute()
+
+            migration.status = status
+            migration.executedAt = executedAt
+        })
+
+        if (error) {
+            await trx.rollback().execute()
+
+            throw error
+        }
+
+        if (this.debug) {
+            this.logger.debug(`up ${migration.name}`, migration)
+        }
     }
 
-    private async migrateDown(migration: MigrationEntity): Promise<void> {
-        await migration.down(this.db)
+    public async migrateDown(migration: MigrationEntity): Promise<void> {
+        const trx = await this.db.startTransaction().execute()
 
-        await this.db
-            .deleteFrom('migrations')
-            .where('name', '=', migration.name)
-            .where('module', '=', migration.source)
-            .execute()
+        const [error] = await tryCatch(async () => {
+            await migration.down(trx)
 
-        this.logger.info(`${migration.name} rolled back successfully`)
+            await trx
+                .deleteFrom('migrations')
+                .where('name', '=', migration.name)
+                .where('module', '=', migration.source)
+                .execute()
+
+            await trx.commit().execute()
+
+            migration.status = 'pending'
+            migration.executedAt = null
+        })
+
+        if (error) {
+            this.logger.error(`Error rolling back migration ${migration.name}:`, error)
+            await trx.rollback().execute()
+
+            throw error
+        }
+
+        if (this.debug) {
+            this.logger.debug(`down ${migration.name}`, migration)
+        }
     }
 
     private async migrateFile(filename: string): Promise<MigrationResult> {
-        await this.ensureMigrationsTable()
-
         const migrations = await this.list()
         const migration = migrations.find(m => m.filename === filename)
 
@@ -220,7 +270,7 @@ export default class MigratorService {
                 name: migration.name,
                 filename: migration.filename,
                 source: migration.source,
-                result: 'success',
+                result: migration.status,
             }
         }
 
@@ -240,13 +290,11 @@ export default class MigratorService {
             name: migration.name,
             filename: migration.filename,
             source: migration.source,
-            result: 'success'
+            result: migration.status
         }
     }
 
     private async rollbackFile(filename: string): Promise<MigrationResult> {
-        await this.ensureMigrationsTable()
-
         const migrations = await this.list()
         const migration = migrations.find(m => m.filename === filename)
 
@@ -265,9 +313,11 @@ export default class MigratorService {
                 name: migration.name,
                 filename: migration.filename,
                 source: migration.source,
-                result: 'success',
+                result: migration.status
             }
         }
+
+        const previousStatus = migration.status
 
         const [error] = await tryCatch(() => this.migrateDown(migration))
 
@@ -285,13 +335,11 @@ export default class MigratorService {
             name: migration.name,
             filename: migration.filename,
             source: migration.source,
-            result: 'success'
+            result: previousStatus
         }
     }
 
     public async migrate(filters: MigratorServiceListOptions & { steps?: number } = {}): Promise<MigrationResult[]> {
-        await this.ensureMigrationsTable()
-
         let migrations = await this.list(filters)
 
         migrations = migrations.filter(m => m.status === 'pending')
@@ -332,8 +380,6 @@ export default class MigratorService {
     }
 
     public async rollback(filters: MigratorServiceListOptions & { steps?: number } = {}): Promise<MigrationResult[]> {
-        await this.ensureMigrationsTable()
-
         let migrations = await this.list(filters)
 
         migrations = migrations.filter(m => m.status === 'executed')
@@ -413,6 +459,5 @@ export default class MigratorService {
 
         return upResults
     }
-
 }
 

@@ -1,6 +1,7 @@
 import BaseException from "#shared/exceptions/BaseException.ts";
 import type { Kysely } from "kysely";
 import type { Migration } from "#server/utils/defineMigration.ts";
+import { pathToFileURL } from "node:url";
 
 export interface MigrationEntityData {
     name: string;
@@ -26,7 +27,10 @@ export default class MigrationEntity {
     }
 
     public async up(db: Kysely<any>): Promise<MigrationEntityData['status']> {
-        const mod = await import(this.filename)
+        const url = pathToFileURL(this.filename)
+
+        const mod = await import(url.href)
+
         const migration: Migration = typeof mod.default === 'function'
             ? mod.default(db)
             : mod
@@ -47,7 +51,10 @@ export default class MigrationEntity {
     }
 
     public async down(db: Kysely<any>): Promise<MigrationEntityData['status']> {
-        const mod = await import(this.filename)
+        const url = pathToFileURL(this.filename)
+
+        const mod = await import(url.href)
+
         const migration: Migration = typeof mod.default === 'function'
             ? mod.default(db)
             : mod

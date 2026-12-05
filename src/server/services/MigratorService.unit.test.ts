@@ -9,12 +9,14 @@ import {
 } from 'vitest'
 import { Kysely, sql, SqliteDialect } from 'kysely'
 import MigratorService from './MigratorService.ts'
+import MigrationEntity from '#server/entities/MigrationEntity.ts'
+import container from '#server/facades/container.ts'
 
 describe('MigratorService', () => {
     let db: Kysely<any>
     let migrator: MigratorService
 
-    beforeEach(() => {
+    beforeEach(async () => {
         db = new Kysely({
             dialect: new SqliteDialect({
                 database: new Database(':memory:')
@@ -28,6 +30,8 @@ describe('MigratorService', () => {
                 directory: path.resolve(import.meta.dirname, '../../test/fixtures/migrations')
             }]
         })
+
+        await migrator.load()
     })
 
     afterEach(async () => {
@@ -49,12 +53,16 @@ describe('MigratorService', () => {
     })
 
     it('adds status to an existing migrations table and preserves legacy records', async () => {
+        await db.schema.dropTable('migrations').execute()
+        migrator.migrations = []
+
         await db.schema
             .createTable('migrations')
             .addColumn('name', 'varchar(255)', column => column.primaryKey())
             .addColumn('module', 'varchar(255)')
             .addColumn('executed_at', 'timestamp', column => column.notNull())
             .execute()
+
         await db
             .insertInto('migrations')
             .values({
@@ -63,6 +71,8 @@ describe('MigratorService', () => {
                 executed_at: '2026-01-01 00:00:00'
             })
             .execute()
+
+        await migrator.load()
 
         const migrations = await migrator.list()
         const users = migrations.find(migration => migration.name === '001_create_users')
@@ -83,7 +93,7 @@ describe('MigratorService', () => {
         expect(result[0]).toMatchObject({
             name: '001_create_users',
             source: 'fixtures',
-            result: 'success'
+            result: 'executed'
         })
 
         const tables = await db.introspection.getTables()
@@ -120,7 +130,11 @@ describe('MigratorService', () => {
             '002_create_posts',
             '003_skip_a_migration'
         ])
-        expect(result.every(migration => migration.result === 'success')).toBe(true)
+        expect(result.map(migration => migration.result)).toEqual([
+            'executed',
+            'executed',
+            'skipped'
+        ])
 
         const posts = await db.selectFrom('posts').selectAll().execute()
         expect(posts).toEqual([{ id: 1, user_id: 1, title: 'Hello SQLite' }])
@@ -142,7 +156,7 @@ describe('MigratorService', () => {
 
         expect(result[2]).toMatchObject({
             name: '003_skip_a_migration',
-            result: 'success'
+            result: 'skipped'
         })
 
         const migration = (await migrator.list()).find(item => item.name === '003_skip_a_migration')
@@ -172,12 +186,14 @@ describe('MigratorService', () => {
             }]
         })
 
+        await legacyMigrator.load()
+
         const result = await legacyMigrator.latest()
 
         expect(result).toHaveLength(1)
         expect(result[0]).toMatchObject({
             name: '001_legacy_users',
-            result: 'success'
+            result: 'executed'
         })
         expect((await db.introspection.getTables()).map(table => table.name))
             .toContain('legacy_users')
@@ -191,7 +207,7 @@ describe('MigratorService', () => {
         expect(result).toHaveLength(1)
         expect(result[0]).toMatchObject({
             name: '002_create_posts',
-            result: 'success'
+            result: 'executed'
         })
 
         const tables = await db.introspection.getTables()
@@ -240,5 +256,98 @@ describe('MigratorService', () => {
         expect((await db.selectFrom('posts').selectAll().execute())).toEqual([
             { id: 1, user_id: 1, title: 'Hello SQLite' }
         ])
+    })
+
+    it('rolls back the migration and record when migrating up fails', async () => {
+        await migrator.list()
+
+        const migration = new MigrationEntity({
+            name: '004_failed_migration',
+            source: 'fixtures',
+            filename: '004_failed_migration.ts',
+            status: 'pending',
+            executedAt: null
+        })
+        migration.up = async db => {
+            await db.schema
+                .createTable('failed_users')
+                .addColumn('id', 'integer', column => column.primaryKey())
+                .execute()
+
+            throw new Error('migration failed')
+        }
+
+        await expect(migrator.migrateUp(migration)).rejects.toThrow('migration failed')
+
+        expect((await db.introspection.getTables()).map(table => table.name))
+            .not.toContain('failed_users')
+        expect(await db
+            .selectFrom('migrations')
+            .selectAll()
+            .where('name', '=', migration.name)
+            .execute()).toEqual([])
+        expect(migration.status).toBe('pending')
+    })
+
+    it('rolls back the migration and record when migrating down fails', async () => {
+        await migrator.up()
+
+        const migration = (await migrator.list())
+            .find(item => item.name === '001_create_users')
+
+        expect(migration).toBeDefined()
+        migration!.down = async db => {
+            await db.schema.dropTable('users').execute()
+
+            throw new Error('rollback failed')
+        }
+
+        await expect(migrator.migrateDown(migration!)).rejects.toThrow('rollback failed')
+
+        expect((await db.introspection.getTables()).map(table => table.name))
+            .toContain('users')
+        expect(await db
+            .selectFrom('migrations')
+            .selectAll()
+            .where('name', '=', migration!.name)
+            .execute()).toHaveLength(1)
+    })
+
+    it('surfaces the error instead of hanging silently when a migration throws inside down()', async () => {
+        const errorMigrator = new MigratorService({
+            db,
+            sources: [{
+                id: 'fixtures-down-error',
+                directory: path.resolve(import.meta.dirname, '../../test/fixtures/migrations-down-error')
+            }]
+        })
+
+        await errorMigrator.load()
+
+        // The fixture's down() reaches through the `migrator` facade, mirroring
+        // how real plugin migrations (e.g. zenith-plugin-files entry metas) call
+        // back into the global migrator from within their own down() function.
+        container.set(MigratorService, errorMigrator)
+
+        try {
+            await errorMigrator.latest()
+
+            const migration = (await errorMigrator.list())
+                .find(item => item.name === '002_throws_on_down')
+
+            expect(migration).toBeDefined()
+
+            await expect(errorMigrator.migrateDown(migration!)).rejects.toThrow('boom on purpose')
+
+            expect((await db.introspection.getTables()).map(table => table.name))
+                .toContain('posts')
+            expect(await db
+                .selectFrom('migrations')
+                .selectAll()
+                .where('name', '=', '002_throws_on_down')
+                .execute()).toHaveLength(1)
+        } finally {
+            container.unset(MigratorService)
+        }
     })
 })
