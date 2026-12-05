@@ -25,7 +25,7 @@ describe('MigratorService', () => {
             db,
             sources: [{
                 id: 'fixtures',
-                directory: path.resolve(import.meta.dirname, 'fixtures/migrations')
+                directory: path.resolve(import.meta.dirname, '../../test/fixtures/migrations')
             }]
         })
     })
@@ -161,6 +161,26 @@ describe('MigratorService', () => {
             status: 'skipped'
         })
         expect((await db.introspection.getTables()).map(table => table.name)).not.toContain('skipped_table')
+    })
+
+    it('keeps supporting legacy named migration exports', async () => {
+        const legacyMigrator = new MigratorService({
+            db,
+            sources: [{
+                id: 'legacy',
+                directory: path.resolve(import.meta.dirname, '../../test/fixtures/legacy')
+            }]
+        })
+
+        const result = await legacyMigrator.latest()
+
+        expect(result).toHaveLength(1)
+        expect(result[0]).toMatchObject({
+            name: '001_legacy_users',
+            result: 'success'
+        })
+        expect((await db.introspection.getTables()).map(table => table.name))
+            .toContain('legacy_users')
     })
 
     it('down rolls back the latest migration and removes its database record', async () => {
