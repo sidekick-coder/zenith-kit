@@ -1,6 +1,6 @@
 import type { EventContract } from "#client/contracts/events.ts";
 import type { EmmitterHandler, OnDebounceOptions, OnOptions } from "#shared/index.ts";
-import { emmitter } from "@sidekick-coder/zenith-kit/client";
+import emmitter from "#client/facades/emmitter.ts";
 import { onMounted, onUnmounted } from "vue";
 
 function onEvent<K extends keyof EventContract>(event: K, listener: (args: EventContract[K]) => void, options?: OnOptions): void
