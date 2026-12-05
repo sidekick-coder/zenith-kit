@@ -151,26 +151,15 @@ export default class WrapperService {
     }
 
 
-    public async run(args?: string[]) {
-        this.loadConfigArguments();
-        this.loadConfigFiles();
-        this.loadArguments(args || process.argv.slice(2));
-
-        this.loadEnvironment();
-
-        if (this.debug) {
-            this.logger.debug('run', {
-                args: this.args,
-                env: this.env,
-            })
-        }
+    public async spawn(args?: string[]) {
+        const parsed = await this.parse(args);
 
         // Pipe stdout and stderr so we can manage and flush output directly
-        const child = cp.spawn('node', this.args, {
+        const child = cp.spawn('node', parsed.args, {
             stdio: ['inherit', 'pipe', 'pipe'],
             env: {
                 ...process.env,
-                ...Object.fromEntries(this.env.entries()),
+                ...parsed.env,
             }
         });
 
@@ -189,5 +178,7 @@ export default class WrapperService {
                 child.stderr.pipe(process.stderr);
             }
         }
+
+        return child;
     }
 }
