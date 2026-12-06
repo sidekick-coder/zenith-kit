@@ -222,6 +222,11 @@ export default class DriveService {
         const allowedTypes = options.mime_types.split(',').map(t => t.trim())
 
         const isAllowed = allowedTypes.some(allowedType => {
+            if (allowedType === '*/*') {
+                return true
+            }
+
+
             if (!allowedType.endsWith('/*')) {
                 return allowedType === file.mimetype
             }
@@ -232,7 +237,7 @@ export default class DriveService {
         })
 
         if (!isAllowed) {
-            throw new BaseException('MIME type not allowed', 403)
+            throw new BaseException(`File type "${file.mimetype}" is not allowed. Allowed types: ${allowedTypes.join(', ')}`, 403)
         }
 
         if (options.maxSize && file.size > options.maxSize) {
