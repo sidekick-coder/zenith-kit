@@ -15,7 +15,9 @@ import CookieMapEntity from '#server/entities/CookieMapEntity.ts'
 import EnvService from './EnvService.ts'
 import { createRequire } from 'module'
 import { dataPath } from '#server/utils/basePath.ts'
-import { BaseException } from '#shared/index.ts'
+import { MiddlewareExecutor } from './MiddlewareService.ts'
+import services from '#server/facades/services.ts'
+import type { MiddlewareContract } from '#server/contracts/middleware.ts'
 
 const require = createRequire(import.meta.url)
 
@@ -127,6 +129,7 @@ export default class HttpService {
     }
 
     public async execute(url: URL, request: Request, response: Response, route: Route) {
+
         const ctx: Omit<HttpContext, 'acl'> = {
             response,
             request,
@@ -139,6 +142,13 @@ export default class HttpService {
 
             cookie: new CookieMapEntity(request, response)
         }
+
+        const middleware = new MiddlewareExecutor<MiddlewareContract, HttpContext>({
+            context: ctx,
+            service: services.middleware,
+        })
+
+        ctx.middleware = middleware
 
         const [error, result] = await tryCatch(() => this.router.execute(route, ctx))
 

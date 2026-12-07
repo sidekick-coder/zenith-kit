@@ -4,8 +4,13 @@ import CokkieMapEntity from '#shared/entities/CookieMapEntity.ts'
 import config from '#client/facades/config.ts'
 import container from '#client/facades/container.ts'
 import { parseUrlParams, parseUrlQuery } from '#shared/utils/parseRouteUrl.ts'
-
 export default class FetchNodeService extends FetchService {
+    public context: Record<string, any> = {}
+
+    public addContext(key: string, value: any) {
+        this.context[key] = value
+    }
+
     public async fetch<T>(url: string, options: FetchOptions = {}): Promise<T> {
         const isInternal = !url.startsWith('http://') && !url.startsWith('https://')
 
@@ -46,14 +51,17 @@ export default class FetchNodeService extends FetchService {
             throw new Error(`Route not found for ${method} ${url}`)
         }
 
-        const result = await router.execute(route, {
+        const ctx: any = {
             url: url,
             params: parseUrlParams(route.path, url),
             query: options.query || parseUrlQuery(url),
             body: options.data || options.body,
             method: method.toLowerCase(),
-            cookie: cookie
-        })
+            cookie: cookie,
+            ...this.context
+        }
+
+        const result = await router.execute(route, ctx)
 
         return result as Promise<T>
     }
