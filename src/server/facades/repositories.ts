@@ -1,12 +1,6 @@
-import RoleRepository from "#server/repositories/RoleRepository.ts";
-import TokenRepository from "#server/repositories/TokenRepository.ts";
-import UserRepository from "#server/repositories/UserRepository.ts";
-import database from "./database.ts";
+import { createRepositories } from "#server/services/RepositoryService.ts";
+import services from "./services.ts";
 
-const repositories = {
-    users: new UserRepository(database),
-    tokens: new TokenRepository(database),
-    roles: new RoleRepository(database),
-}
+const repositories = createRepositories(services.repositories)
 
 export default repositories
