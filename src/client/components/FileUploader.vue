@@ -5,8 +5,6 @@ import { $file } from '#client/utils/file.ts'
 import { tryCatch } from '#shared/utils/tryCatch.ts'
 import Button from '#client/components/ZButton.vue'
 import Icon from '#client/components/Icon.vue'
-import type UploadSession from '#shared/entities/FileUploadSessionEntity.ts'
-import type ServerFile from '#shared/entities/FileEntity.ts'
 import acl from '#client/facades/acl.ts'
 import fetcher from '#client/facades/fetcher.ts'
 import toast from '#client/facades/toast.ts'
@@ -51,7 +49,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits<{
-    (e: 'uploaded', response: ServerFile | ServerFile[]): void
+    (e: 'uploaded', response: any | any[]): void
 }>()
 
 const fileId = defineModel<number | undefined | null>('fileId', { type: Number, })
@@ -75,7 +73,7 @@ const hasPermission = computed(() => {
 })
 
 async function createSession(file: File) {
-    return await fetcher.post<UploadSession>('/api/file-upload-sessions', {
+    return await fetcher.post<any>('/api/file-upload-sessions', {
         method: 'POST',
         data: {
             public: props.public,
@@ -111,57 +109,58 @@ async function executeFromFile(file: File) {
 }
 
 async function execute() {
-    toast.error('File upload was moved to storage and files plugins')
-    return
-    const file = await $file.pick({
-        multiple: props.multiple,
-        accept: props.mimetypes,
-    })
-
-    if (!file) {
-        return
-    }
-
-    if (props.multiple && Array.isArray(file)) {
-        const results: ServerFile[] = []
-
-        for (const f of file) {
-            const response = await executeFromFile(f)
-            results.push(response)
-        }
-
-        return results
-    }
-
-    if (!Array.isArray(file)) {
-        return await executeFromFile(file)
-    }
+    // const file = await $file.pick({
+    //     multiple: props.multiple,
+    //     accept: props.mimetypes,
+    // })
+    //
+    // if (!file) {
+    //     return
+    // }
+    //
+    // if (props.multiple && Array.isArray(file)) {
+    //     const results: any[] = []
+    //
+    //     for (const f of file) {
+    //         const response = await executeFromFile(f)
+    //         results.push(response)
+    //     }
+    //
+    //     return results
+    // }
+    //
+    // if (!Array.isArray(file)) {
+    //     return await executeFromFile(file)
+    // }
 }
 
 async function handle() {
-    loading.value = true
 
-    const [error, response] = await tryCatch(() => execute())
-
-    if (error || !response) {
-        loading.value = false
-        console.error(error)
-        return
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 500))
-
-    if (Array.isArray(response)) {
-        emit('uploaded', response)
-
-        loading.value = false
-
-        return
-    }
-
-    emit('uploaded', response)
-
-    loading.value = false
+    toast.error('File upload was moved to storage and files plugins')
+    return false
+    // loading.value = true
+    //
+    // const [error, response] = await tryCatch(() => execute())
+    //
+    // if (error || !response) {
+    //     loading.value = false
+    //     console.error(error)
+    //     return
+    // }
+    //
+    // await new Promise(resolve => setTimeout(resolve, 500))
+    //
+    // if (Array.isArray(response)) {
+    //     emit('uploaded', response)
+    //
+    //     loading.value = false
+    //
+    //     return
+    // }
+    //
+    // emit('uploaded', response)
+    //
+    // loading.value = false
 }
 
 defineExpose({

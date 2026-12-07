@@ -11,7 +11,6 @@ import {
 import FileUploader from '#client/components/FileUploader.vue'
 import Button from '#client/components/ZButton.vue'
 import Icon from '#client/components/Icon.vue'
-import type ServerFile from '#shared/entities/FileEntity.ts'
 
 defineProps({
     name: {
@@ -57,9 +56,9 @@ const loading = defineModel<boolean>('loading', {
     default: false,
 })
 
-const selectedFile = ref<ServerFile | null>(null)
+const selectedFile = ref<any | null>(null)
 
-function setSelectedFile(file: ServerFile | ServerFile[]) {
+function setSelectedFile(file: any | any[]) {
     if (Array.isArray(file)) {
         selectedFile.value = file[0] || null
         return
