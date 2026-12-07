@@ -6,6 +6,10 @@ import Hooks from '#shared/mixins/HooksMixin.ts'
 import LoggerService from '#shared/services/LoggerService.ts'
 import { matchPath } from '#shared/utils/matchPaths.ts'
 import RouterFileBaseRoutingService from './RouterFileBaseRoutingService'
+import { MiddlewareExecutor } from './MiddlewareService'
+import type { MiddlewareContract } from '#server/contracts/middleware.ts'
+import type { HttpContext } from '#server/contracts/http.ts'
+import services from '#server/facades/services.ts'
 
 type RouteContext = 'global' | 'group' | 'route'
 
@@ -215,6 +219,13 @@ export default class RouterService<C = {}> extends compose(Hooks) {
 
             Object.assign(ctx, result)
         }
+
+        const middleware = new MiddlewareExecutor<MiddlewareContract, HttpContext>({
+            context: ctx,
+            service: services.middleware,
+        })
+
+        ctx.middleware = middleware
 
         return route.handler(ctx)
     }
