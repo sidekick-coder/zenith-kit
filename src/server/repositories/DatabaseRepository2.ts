@@ -4,6 +4,7 @@ import { now, type SelectBuilder } from '#server/queries/common.ts'
 import { set } from 'lodash-es'
 import type { DatabaseContract } from '#server/contracts/database.ts'
 import type DatabaseGateway from '#server/gateways/DatabaseGateway.ts'
+import DatabaseNormalizeService from '#server/services/DatabaseNormalizeService.ts'
 
 interface Pagination<T = any> {
     items: T[]
@@ -49,47 +50,17 @@ export default class DatabaseRepository2<
     public db: DatabaseGateway<DatabaseContract>
     public table: TTable
     public primaryKey: TPrimaryKey
+    public normalizer: DatabaseNormalizeService
 
     constructor(db: DatabaseGateway<DatabaseContract>, table: TTable, primaryKey: TPrimaryKey) {
         this.db = db
         this.table = table
         this.primaryKey = primaryKey
+        this.normalizer = new DatabaseNormalizeService(db)
     }
 
     public serialize(row: Selectable<DatabaseContract[TTable]>): TEntity {
         return row as any
-    }
-
-    public normalizeSqlite(data: Partial<TEntity>): Record<string, any> {
-        const normalized: Record<string, any> = {}
-
-        for (const [key, value] of Object.entries(data)) {
-            if (value === undefined) {
-                continue
-            }
-
-            if (typeof value === 'boolean') {
-                normalized[key] = value ? 1 : 0
-                continue
-            }
-
-            if (value instanceof Date) {
-                normalized[key] = value.toISOString()
-                continue
-            }
-
-            normalized[key] = value
-        }
-
-        return normalized
-    }
-
-    public normalize(data: Partial<TEntity>): Record<string, any> {
-        if (this.db._dialect_identifier === 'sqlite' || this.db._dialect_identifier === 'memory') {
-            return this.normalizeSqlite(data)
-        }
-
-        return data
     }
 
     public query(options?: QueryOptions<TTable> & TOptions) {
@@ -234,7 +205,7 @@ export default class DatabaseRepository2<
 
         payload = await this.beforeCreate(payload)
 
-        const data = this.normalize(payload)
+        const data = this.normalizer.record(payload)
 
         const result = await this.db.insertInto(this.table)
             .values(data as any)
@@ -267,7 +238,7 @@ export default class DatabaseRepository2<
 
         payload = await this.beforeCreateMany(payload)
 
-        const data = payload.map(item => this.normalize(item))
+        const data = payload.map(item => this.normalizer.record(item))
 
         const result = await this.db
             .insertInto(this.table)
@@ -301,7 +272,7 @@ export default class DatabaseRepository2<
 
         const row: any = await this.findByIdOrFail(id)
 
-        const data = this.normalize(payload)
+        const data = this.normalizer.record(payload)
 
         let qb = this.db.updateTable(this.table as any) as any
 

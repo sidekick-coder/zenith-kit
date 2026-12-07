@@ -253,6 +253,7 @@ export default class RouterService<C = {}> extends compose(Hooks) {
         const register = RouterFileBaseRoutingService
             .create(directory)
             .setRouter(this as any)
+            .setLogger(this.logger)
 
         if (options.identifier) {
             register.setModule(options.identifier)

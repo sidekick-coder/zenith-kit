@@ -203,7 +203,6 @@ export default class AuthService {
         const { username, email, password } = credentials
 
         const exists = await this.users.findOne({
-            email: email,
             apply: q => q.where(eb => eb.or([
                 eb('email', '=', email),
                 eb('username', '=', username),
@@ -211,7 +210,7 @@ export default class AuthService {
         })
 
         if (exists) {
-            throw new BaseException('User already exists with this username', 400)
+            throw new BaseException('User already exists with this email or username', 400)
         }
 
         const data = {

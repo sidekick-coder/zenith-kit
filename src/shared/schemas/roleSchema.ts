@@ -1,7 +1,7 @@
 import validator from '#shared/facades/validator.ts'
-import type { ValidateOutput } from '#shared/services/ValidatorService.ts'
+import type { ValidatorOutput } from '#shared/services/ValidatorService.ts'
 
-export type RoleSchema = ValidateOutput<typeof roleSchema>
+export type RoleSchema = ValidatorOutput<typeof roleSchema>
 
 export const roleSchema = validator.create(v => v.object({
     id: v.number(),

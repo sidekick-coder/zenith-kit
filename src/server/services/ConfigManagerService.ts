@@ -33,35 +33,6 @@ export default class ConfigManagerService {
         return new ConfigManagerService(options)
     }
 
-    private async loadS3Config() {
-        const ConfigS3Service = await import('#server/services/ConfigS3Service.ts').then(m => m.default)
-
-        const service = new ConfigS3Service({
-            bucket: this.env.get('ZENITH_CONFIG_S3_BUCKET')!,
-            region: this.env.get('ZENITH_CONFIG_S3_REGION')!,
-            accessKeyId: this.env.get('ZENITH_CONFIG_S3_ACCESS_KEY_ID')!,
-            secretAccessKey: this.env.get('ZENITH_CONFIG_S3_SECRET_ACCESS_KEY')!,
-            debug: this.env.get('ZENITH_CONFIG_DEBUG'),
-            endpoint: this.env.get('ZENITH_CONFIG_S3_ENDPOINT'),
-            prefix: this.env.get('ZENITH_CONFIG_S3_PREFIX'),
-            sessionToken: this.env.get('ZENITH_CONFIG_S3_SESSION_TOKEN'),
-            logger: this.logger,
-        })
-
-        await service.load()
-
-        if (!this.silent) {
-            this.logger.info('using S3 configuration service', {
-                bucket: service.bucket,
-                region: service.region,
-                prefix: service.prefix
-            })
-        }
-
-
-        return service
-    }
-
     private async loadFSConfig() {
         const ConfigFSService = await import('#server/services/ConfigFSService.ts').then(m => m.default)
 
@@ -124,10 +95,6 @@ export default class ConfigManagerService {
 
     public async load(): Promise<ConfigService> {
         let service: ConfigService | null = null
-
-        if (this.env.get('ZENITH_CONFIG_DRIVER') === 's3') {
-            service = await this.loadS3Config()
-        }
 
         if (!service || this.env.get('ZENITH_CONFIG_DRIVER') === 'fs') {
             service = await this.loadFSConfig()

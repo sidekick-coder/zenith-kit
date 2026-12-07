@@ -9,6 +9,7 @@ import type UploadSession from '#shared/entities/FileUploadSessionEntity.ts'
 import type ServerFile from '#shared/entities/FileEntity.ts'
 import acl from '#client/facades/acl.ts'
 import fetcher from '#client/facades/fetcher.ts'
+import toast from '#client/facades/toast.ts'
 
 const props = defineProps({
     label: {
@@ -110,6 +111,8 @@ async function executeFromFile(file: File) {
 }
 
 async function execute() {
+    toast.error('File upload was moved to storage and files plugins')
+    return
     const file = await $file.pick({
         multiple: props.multiple,
         accept: props.mimetypes,

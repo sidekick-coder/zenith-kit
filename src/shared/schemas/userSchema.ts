@@ -1,7 +1,7 @@
-import type { ValidateOutput } from '#shared/services/ValidatorService.ts'
+import type { ValidatorOutput } from '#shared/services/ValidatorService.ts'
 import * as v from 'valibot'
 
-export type UserSchema = ValidateOutput<typeof userSchema>
+export type UserSchema = ValidatorOutput<typeof userSchema>
 
 function userSchema() {
     return v.object({

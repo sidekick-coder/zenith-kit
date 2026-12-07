@@ -16,9 +16,10 @@ export type ValidatorCallbackAsync<T extends ValibotSchemaAsync> = {
     (_v: Valibot): T
 }
 
-export type ValidatorResult<T extends v.BaseSchema<any, any, any>> = v.InferOutput<T>
-
 export type ValidatePayload<T extends ValibotSchema = ValibotSchema> = ValidatorCallback<T> | T
+
+/** @deprecated use ValidatorInput instead */
+export type ValidatorResult<T extends v.BaseSchema<any, any, any>> = v.InferOutput<T>
 
 /** @deprecated use ValidatorOutput instead */
 export type ValidateResult<T extends ValidatePayload> =
@@ -26,7 +27,7 @@ export type ValidateResult<T extends ValidatePayload> =
     T extends ValidatorCallback<infer U> ? v.InferOutput<U> :
     unknown
 
-export type ValidateOutput<T extends ValidatePayload> =
+export type ValidatorOutput<T extends ValidatePayload> =
     T extends ValibotSchema ? v.InferOutput<T> :
     T extends ValidatorCallback<infer U> ? v.InferOutput<U> :
     unknown

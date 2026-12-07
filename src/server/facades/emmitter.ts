@@ -1,8 +1,7 @@
 import container from './container.ts'
-import EmmitterService from '#shared/services/EmmitterService.ts'
-import type { EventContract } from '#server/contracts/emmitter.ts'
+import EmmitterService from '#server/services/EmmitterService.ts'
 
-const emmitter = container.proxy<EmmitterService<EventContract>>(EmmitterService)
+const emmitter = container.proxy<EmmitterService>(EmmitterService)
 
 export default emmitter
 

@@ -42,6 +42,7 @@ export default class HttpTesterService {
 
     public async loginByUser(user: UserEntity) {
         const token = await repositories.tokens.generate({
+            type: 'auth',
             user_id: user.id,
         })
 
