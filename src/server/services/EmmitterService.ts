@@ -1,5 +1,5 @@
 import { EmmitterService as BaseEmmitterService } from "@sidekick-coder/zenith-kit/shared";
-import type { EventContract } from '#server/contracts/emmitter.ts';
+import type { EventContract } from '#server/contracts/events.ts';
 import { importAll } from "#server/utils/importAll.ts";
 import type { DefineListener } from "#server/utils/defineListener.ts";
 

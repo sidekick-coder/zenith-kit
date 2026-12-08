@@ -1,4 +1,4 @@
-import type { EventContract } from "#server/contracts/emmitter.ts";
+import type { EventContract } from "#server/contracts/events.ts";
 import type { EmmitterHandler, OnOptions } from "#shared/index.ts";
 
 export interface DefineListener {

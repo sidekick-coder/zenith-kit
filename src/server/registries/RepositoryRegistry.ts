@@ -1,4 +1,4 @@
-import { BaseException } from "#shared/index.ts"
+import { BaseException } from "@sidekick-coder/zenith-kit/shared";
 
 class RepositoryNotAvailableException extends BaseException {
     constructor(name: PropertyKey) {
@@ -7,13 +7,13 @@ class RepositoryNotAvailableException extends BaseException {
 }
 
 export function createRepositories<T extends Record<string, any> = Record<string, any>>(
-    service: RepositoryRegistry<T>
+    service: () => RepositoryRegistry<T>
 ): T {
     return new Proxy({} as T, {
         get(_, property: string) {
             return new Proxy({}, {
                 get(_, method: string) {
-                    const repository = service.resolve(
+                    const repository = service().resolve(
                         property as keyof T
                     )
 
