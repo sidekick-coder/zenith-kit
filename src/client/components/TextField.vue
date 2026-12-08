@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import Label from './ui/label/Label.vue'
 import { Input } from '#client/components/ui/input'
-import Icon from './Icon.vue';
+import ZBtn from './ZBtn.vue';
+import ZIcon from './ZIcon.vue';
 import { cn } from '#client/lib/utils.ts';
 
 defineProps({
@@ -110,12 +111,14 @@ const [model, modifiers] = defineModel<string | number | null>({
                 @change="modifiers.lazy && (model = $event.target.value)"
             />
 
-            <Icon
+            <button
                 v-if="clearable && model"
-                name="x"
-                class="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+                class="absolute right-2 top-1/2 -translate-y-1/2"
                 @click="model = ''"
-            />
+             >
+
+                <Z-icon name="x" />
+            </button>
 
             <slot name="append" />
         </div>
