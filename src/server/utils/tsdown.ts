@@ -11,7 +11,14 @@ interface Config extends UserConfig {
 export function tsdown(config: Config) {
     const entry = (config.entry as string[] || [])
 
+    // ignore files
+    entry.unshift('!**/*.d.ts', '!**/*.test.ts', '!**/*.spec.ts')
+
     entry.unshift(config.index)
+
+    for (const folder of config.folders) {
+        entry.push(`${folder}/**/*.ts`)
+    }
 
     const hook = () => {
         generateIndexFile({
@@ -19,7 +26,7 @@ export function tsdown(config: Config) {
             filename: config.index
         })
 
-        globalLogger.info(`generated ${config.index} for expose`)
+        globalLogger.info(`generated ${config.index}`)
     }
 
     return build({
@@ -32,9 +39,7 @@ export function tsdown(config: Config) {
         treeshake: true,
         deps: { neverBundle: config.externals || [] },
         hooks(hooks) {
-            hooks.hook('build:before', async () => {
-                hook()
-            })
+            hooks.hook('build:before', hook)
         }
     })
 

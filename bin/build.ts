@@ -4,8 +4,8 @@ import { program } from 'commander'
 export function buildShared() {
     return tsdown({
         index: 'src/shared/index.ts',
-        outDir: 'dist/server',
-        tsconfig: 'tsconfig.server.json',
+        outDir: 'dist/shared',
+        tsconfig: 'tsconfig.shared.json',
         folders: [
             'src/shared/services',
             'src/shared/utils',
