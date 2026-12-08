@@ -6,8 +6,6 @@ import type { Selectable } from 'kysely'
 import DatabaseRepository2 from './DatabaseRepository2.ts'
 import type { DatabaseContract } from '#server/contracts/database.ts'
 import UserMetaRepository from './UserMetaRepository.ts'
-import TokenRepository from './TokenRepository.ts'
-import { BaseException } from '@sidekick-coder/zenith-kit/shared'
 
 export interface UserRepositoryQueryOptions {
     id?: number | number[]
@@ -36,13 +34,11 @@ export default class UserRepository extends DatabaseRepository2<"users", "id", U
     public autoUpdatedAt = true
 
     public metas: UserMetaRepository
-    public tokens: TokenRepository
 
     constructor(db: UserRepository['db'], metas?: UserMetaRepository) {
         super(db, 'users', 'id')
 
         this.metas = metas || new UserMetaRepository(db)
-        this.tokens = new TokenRepository(db)
     }
 
     public serialize(row: Selectable<DatabaseContract['users']>): UserEntity {
@@ -140,18 +136,6 @@ export default class UserRepository extends DatabaseRepository2<"users", "id", U
 
     public async verifyById(id: number): Promise<UserEntity> {
         const user = await this.findByIdOrFail(id)
-
-        return this.verify(user)
-    }
-
-    public async verifyByToken(value: string): Promise<UserEntity> {
-        const token = await this.tokens.findActiveToken(value)
-
-        if (!token || token.type !== 'email_verification') {
-            throw new BaseException('Invalid token', 400)
-        }
-
-        const user = await this.findByIdOrFail(token.user_id)
 
         return this.verify(user)
     }
