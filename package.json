@@ -76,7 +76,7 @@
         }
     },
     "scripts": {
-        "build:server": "tsdown",
+        "build:server": "node bin/build.ts",
         "build:client": "vite build --config vite.client.config.ts",
         "build:components": "vite build --config vite.components.config.ts",
         "build": "npm-run-all build:*",
