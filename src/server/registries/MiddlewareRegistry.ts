@@ -29,7 +29,7 @@ export interface MiddlewareExecutorOptions<
     T extends Record<string, any> = Record<string, any>,
     C extends Record<string, any> = Record<string, any>
 > {
-    service: MiddlewareService<T, C>
+    service: MiddlewareRegistry<T, C>
     context: Record<string, any>
 }
 
@@ -39,7 +39,7 @@ export class MiddlewareExecutor<
 > {
     public _options: MiddlewareOptions = {}
     public context: C
-    private service: MiddlewareService<T, C>
+    private service: MiddlewareRegistry<T, C>
 
     constructor(options: MiddlewareExecutorOptions<T, C>) {
         this.service = options.service
@@ -77,7 +77,7 @@ export class MiddlewareExecutor<
     }
 }
 
-export default class MiddlewareService<
+export default class MiddlewareRegistry<
     T extends Record<string, any> = Record<string, any>,
     C extends Record<string, any> = Record<string, any>
 > {

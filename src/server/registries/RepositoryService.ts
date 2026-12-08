@@ -7,7 +7,7 @@ class RepositoryNotAvailableException extends BaseException {
 }
 
 export function createRepositories<T extends Record<string, any> = Record<string, any>>(
-    service: RepositoryService<T>
+    service: RepositoryRegistry<T>
 ): T {
     return new Proxy({} as T, {
         get(_, property: string) {
@@ -28,7 +28,7 @@ export function createRepositories<T extends Record<string, any> = Record<string
     })
 }
 
-export default class RepositoryService<T extends Record<string, any> = Record<string, any>> {
+export default class RepositoryRegistry<T extends Record<string, any> = Record<string, any>> {
     private registered = new Map<keyof T, unknown>()
 
     register<K extends keyof T>(

@@ -3,8 +3,8 @@ import {
     expect,
     it
 } from 'vitest'
-import { createRepositories } from './RepositoryService.ts'
-import RepositoryService from './RepositoryService.ts'
+import { createRepositories } from './RepositoryRegistry.ts'
+import RepositoryRegistry from './RepositoryRegistry.ts'
 
 interface TestRepositories {
     users: {
@@ -13,9 +13,9 @@ interface TestRepositories {
     }
 }
 
-describe('RepositoryService', () => {
+describe('RepositoryRegistry', () => {
     it('registers and resolves a repository', () => {
-        const service = new RepositoryService<TestRepositories>()
+        const service = new RepositoryRegistry<TestRepositories>()
         const repository: TestRepositories['users'] = {
             value: 'users',
             getValue() {
@@ -29,7 +29,7 @@ describe('RepositoryService', () => {
     })
 
     it('unregisters a repository', () => {
-        const service = new RepositoryService<TestRepositories>()
+        const service = new RepositoryRegistry<TestRepositories>()
         const repository: TestRepositories['users'] = {
             value: 'users',
             getValue() {
@@ -46,7 +46,7 @@ describe('RepositoryService', () => {
     })
 
     it('throws a server exception when resolving an unavailable repository', () => {
-        const service = new RepositoryService<TestRepositories>()
+        const service = new RepositoryRegistry<TestRepositories>()
 
         expect(() => service.resolve('users')).toThrowError(
             expect.objectContaining({
@@ -58,7 +58,7 @@ describe('RepositoryService', () => {
     })
 
     it('throws when using an unavailable repository through the proxy', () => {
-        const service = new RepositoryService<TestRepositories>()
+        const service = new RepositoryRegistry<TestRepositories>()
         const repositories = createRepositories(service)
 
         expect(() => repositories.users.getValue()).toThrowError(
@@ -71,7 +71,7 @@ describe('RepositoryService', () => {
     })
 
     it('forwards repository properties and binds repository methods', () => {
-        const service = new RepositoryService<TestRepositories>()
+        const service = new RepositoryRegistry<TestRepositories>()
         const repository: TestRepositories['users'] = {
             value: 'users',
             getValue() {

@@ -6,6 +6,7 @@ import { load } from 'js-yaml'
 import type EnvService from './EnvService.ts'
 import { createRequire } from 'node:module'
 import { dataPath } from '#server/utils/basePath.ts'
+import ConfigFSService from './ConfigFSService.ts'
 
 const require = createRequire(import.meta.url) 
 
@@ -34,8 +35,6 @@ export default class ConfigManagerService {
     }
 
     private async loadFSConfig() {
-        const ConfigFSService = await import('#server/services/ConfigFSService.ts').then(m => m.default)
-
         const service = new ConfigFSService({
             directory: this.env.get('ZENITH_CONFIG_FS_PATH'),
             debug: this.env.get('ZENITH_CONFIG_DEBUG'),
