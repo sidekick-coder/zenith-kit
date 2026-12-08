@@ -40,7 +40,7 @@ const props = defineProps({
         type: [String, Function] as PropType<string | ((option: any) => string)>,
         default: 'label',
     },
-    subtitleKey: {
+    descriptionKey: {
         type: [String, Function] as PropType<string | ((option: any) => string)>,
         default: null,
     },
@@ -100,11 +100,6 @@ const props = defineProps({
 
 // general
 const { setValue, value } = useField(props.name)
-const selectedObject = defineModel<any>('selectedObject', {
-    type: Object as PropType<T | null>,
-    // default: () => props.initialOption,
-})
-
 
 const options = defineModel('options', {
     type: Array as () => T[],
@@ -126,7 +121,7 @@ const formated = computed(() => {
         .map(o => props.serialize(o))
         .map(o => ({
             label: findLabel(o),
-            subtitle: findSubtitle(o),
+            description: findDescription(o),
             avatar: findAvatar(o),
             value: findValue(o),
             initials: findAvatarInitial(o),
@@ -134,15 +129,23 @@ const formated = computed(() => {
 })
 
 const selectedFormated = computed(() => {
-    if (!selectedObject.value) {
+    if (!value.value) {
         return null
     }
 
-    const o = props.serialize(selectedObject.value)
+    const option = options.value
+        .map(o => props.serialize(o))
+        .find((o: any) => findValue(o) === value.value)
+
+    if (!option) {
+        return null
+    }
+
+    const o = props.serialize(option)
 
     return {
         label: findLabel(o),
-        subtitle: findSubtitle(o),
+        description: findDescription(o),
         avatar: findAvatar(o),
         value: findValue(o),
         initials: findAvatarInitial(o),
@@ -163,7 +166,7 @@ function findValue(option: any) {
 
 function findLabel(option: any) {
     if (!props.labelKey) {
-        return null 
+        return null
     }
 
     if (typeof props.labelKey === 'function') {
@@ -173,21 +176,21 @@ function findLabel(option: any) {
     return get(option, props.labelKey, option)
 }
 
-function findSubtitle(option: any) {
-    if (!props.subtitleKey) {
-        return null 
+function findDescription(option: any) {
+    if (!props.descriptionKey) {
+        return null
     }
 
-    if (typeof props.subtitleKey === 'function') {
-        return props.subtitleKey(option)
+    if (typeof props.descriptionKey === 'function') {
+        return props.descriptionKey(option)
     }
 
-    return get(option, props.subtitleKey, null)
+    return get(option, props.descriptionKey, null)
 }
 
 function findAvatar(option: any) {
     if (!props.avatarKey) {
-        return null 
+        return null
     }
 
     if (typeof props.avatarKey === 'function') {
@@ -199,7 +202,7 @@ function findAvatar(option: any) {
 
 function findAvatarInitial(option: any) {
     const label = findLabel(option)
-    
+
     if (label) {
         return String(label)
             .charAt(0)
@@ -212,7 +215,6 @@ function findAvatarInitial(option: any) {
 
 function select(option: any) {
     if (!option) {
-        selectedObject.value = null
         setValue(null)
         return
     }
@@ -221,13 +223,11 @@ function select(option: any) {
         .map(o => props.serialize(o))
         .find((o: any) => findValue(o) === option.value)
 
-    selectedObject.value = item
-
     setValue(item ? findValue(item) : null)
 }
 
 // fetch
-async function loadSelected(){
+async function loadSelected() {
     if (!props.fetchOption || !value.value) {
         return
     }
@@ -248,12 +248,13 @@ async function loadSelected(){
         return
     }
 
-    selectedObject.value = props.serialize(response)
+    const item = props.serialize(response)
 
-    setTimeout(() => {
-        loading.value = false
-    }, 500)
+    setValue(findValue(item))
+
+    loading.value = false
 }
+
 async function load() {
     loading.value = true
 
@@ -266,7 +267,7 @@ async function load() {
 
     const [error, response] = await $fetch.try<any>(props.fetch as string, {
         method: 'GET',
-        query 
+        query
     })
 
     if (error) {
@@ -294,7 +295,7 @@ if (props.fetch) {
 
 
 if (props.initialOption) {
-    selectedObject.value = props.initialOption
+    setValue(findValue(props.serialize(props.initialOption)))
 }
 
 if (!props.fetch && !props.initialOption && value.value) {
@@ -313,37 +314,17 @@ if (!props.fetch && !props.initialOption && value.value) {
             <FormLabel v-if="label">
                 {{ label }}
             </FormLabel>
-            
-            <Combobox
-                :ignore-filter="!!fetch"
-                :disabled="disabled"
-                :by="valueKey"
-            >
+
+            <Combobox :ignore-filter="!!fetch" :disabled="disabled" :by="valueKey">
                 <ComboboxAnchor as-child>
                     <ComboboxTrigger as-child>
-                        <Button
-                            variant="outline"
-                            class="justify-between w-full h-auto min-h-10"
-                            :disabled="disabled"
-                        >
-                            <div
-                                v-if="selectedFormated"
-                                class="flex items-center gap-2 text-left"
-                            >
-                                <div
-                                    v-if="avatarKey"
-                                    class="flex-shrink-0"
-                                >
-                                    <slot
-                                        name="avatar"
-                                        :option="selectedFormated"
-                                    >
+                        <Button variant="outline" class="justify-between w-full h-auto min-h-10 bg-trasnparent" :disabled="disabled">
+                            <div v-if="selectedFormated" class="flex items-center gap-2 text-left">
+                                <div v-if="avatarKey" class="flex-shrink-0">
+                                    <slot name="avatar" :option="selectedFormated">
                                         <Avatar class="size-6">
-                                            <AvatarImage
-                                                v-if="selectedFormated.avatar"
-                                                :src="selectedFormated.avatar"
-                                                :alt="selectedFormated.label"
-                                            />
+                                            <AvatarImage v-if="selectedFormated.avatar" :src="selectedFormated.avatar"
+                                                :alt="selectedFormated.label" />
                                             <AvatarFallback>
                                                 {{ selectedFormated.initials }}
                                             </AvatarFallback>
@@ -351,21 +332,13 @@ if (!props.fetch && !props.initialOption && value.value) {
                                     </slot>
                                 </div>
                                 <div class="flex flex-col items-start flex-1">
-                                    <slot
-                                        name="label"
-                                        :option="selectedFormated"
-                                    >
+                                    <slot name="label" :option="selectedFormated">
                                         {{ selectedFormated.label }}
                                     </slot>
-                                    <div
-                                        v-if="subtitleKey"
-                                        class="text-sm text-muted-foreground white-space-normal break-words truncate max-w-sm"
-                                    >
-                                        <slot
-                                            name="subtitle"
-                                            :option="selectedObject"
-                                        >
-                                            {{ selectedFormated.subtitle || '-' }}
+                                    <div v-if="descriptionKey"
+                                        class="text-sm text-muted-foreground white-space-normal break-words truncate max-w-sm">
+                                        <slot name="description" :option="selectedFormated">
+                                            {{ selectedFormated.description || '-' }}
                                         </slot>
                                     </div>
                                 </div>
@@ -376,11 +349,7 @@ if (!props.fetch && !props.initialOption && value.value) {
                             </div>
 
                             <div class="ml-2 flex items-center space-x-2">
-                                <Icon
-                                    v-if="loading"
-                                    name="Loader2"
-                                    class="animate-spin"
-                                />
+                                <Icon v-if="loading" name="Loader2" class="animate-spin" />
 
                                 <ChevronsUpDown class="size-4 shrink-0 opacity-50" />
                             </div>
@@ -388,16 +357,9 @@ if (!props.fetch && !props.initialOption && value.value) {
                     </ComboboxTrigger>
                 </ComboboxAnchor>
 
-                <ComboboxList
-                    align="start"
-                    class="w-md"
-                    v-bind="listAttrs"
-                >
+                <ComboboxList align="start" class="w-md" v-bind="listAttrs">
                     <div class="relative w-full items-center">
-                        <ComboboxInput
-                            v-model="search"
-                            :disabled="disabled"
-                        />
+                        <ComboboxInput v-model="search" :disabled="disabled" />
                     </div>
 
                     <ComboboxEmpty class="px-6">
@@ -406,36 +368,18 @@ if (!props.fetch && !props.initialOption && value.value) {
 
                     <ComboboxGroup class="max-h-60 overflow-y-auto">
                         <template v-if="clearable">
-                            <ComboboxItem
-                                :value="null"
-                                @click="select(null)"
-                            >
+                            <ComboboxItem :value="null" @click="select(null)">
                                 {{ $t('Clear') }}
                             </ComboboxItem>
-                            
+
                             <Separator />
                         </template>
 
-                        <ComboboxItem
-                            v-for="o in formated"
-                            :key="o.value"
-                            :value="o.value"
-                            @click="select(o)"
-                        >
-                            <div
-                                v-if="avatarKey"
-                                class="flex-shrink-0 mr-2"
-                            >
-                                <slot
-                                    name="avatar"
-                                    :option="o"
-                                >
+                        <ComboboxItem v-for="o in formated" :key="o.value" :value="o.value" @click="select(o)">
+                            <div v-if="avatarKey" class="flex-shrink-0 mr-2">
+                                <slot name="avatar" :option="o">
                                     <Avatar class="size-6">
-                                        <AvatarImage
-                                            v-if="o.avatar"
-                                            :src="o.avatar"
-                                            :alt="o.label"
-                                        />
+                                        <AvatarImage v-if="o.avatar" :src="o.avatar" :alt="o.label" />
                                         <AvatarFallback>
                                             {{ o.initials }}
                                         </AvatarFallback>
@@ -443,21 +387,12 @@ if (!props.fetch && !props.initialOption && value.value) {
                                 </slot>
                             </div>
                             <div class="flex flex-col items-start flex-1">
-                                <slot
-                                    name="label"
-                                    :option="o"
-                                >
+                                <slot name="label" :option="o">
                                     {{ o.label }}
                                 </slot>
-                                <div
-                                    v-if="subtitleKey"
-                                    class="text-sm text-muted-foreground"
-                                >
-                                    <slot
-                                        name="subtitle"
-                                        :option="o"
-                                    >
-                                        {{ o.subtitle || '-' }}
+                                <div v-if="descriptionKey" class="text-sm text-muted-foreground">
+                                    <slot name="description" :option="o">
+                                        {{ o.description || '-' }}
                                     </slot>
                                 </div>
                             </div>
