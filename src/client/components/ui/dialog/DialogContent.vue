@@ -32,7 +32,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     <DialogOverlay />
     <DialogContent
       data-slot="dialog-content"
-      :data-size="props.size"
+      :data-size="props.size || 'default'"
       v-bind="forwarded"
       :class="
         cn(
