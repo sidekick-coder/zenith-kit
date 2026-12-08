@@ -27,3 +27,5 @@ tryCatch.sync = function <T extends Tryer>(tryer: T): TryCatchResult<T> {
         return [error as any, null]
     }
 }
+
+export const $try = tryCatch

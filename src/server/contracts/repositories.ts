@@ -4,6 +4,6 @@ import type UserRepository from "#server/repositories/UserRepository.ts";
 
 export interface RepositoryContract {
     users: UserRepository
-    tokens: TokenRepository,
+    // tokens: TokenRepository,
     roles: RoleRepository,
 }

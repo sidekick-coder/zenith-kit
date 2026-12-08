@@ -1,11 +1,13 @@
 import type HasherService from './HasherService.ts'
-import type TokenRepository from '#server/repositories/TokenRepository.ts'
 import UserEntity from '#shared/entities/UserEntity.ts'
 import type UserRepository from '#server/repositories/UserRepository.ts'
 import type AuthNotifyService from './AuthNotifyService.ts'
 import config from '#server/facades/config.ts'
 import { BaseException } from '#shared/index.ts'
 import { makeUrl } from '#server/utils/makeUrl.ts'
+import type AuthTokenService from './AuthTokenService.ts'
+import ms from 'ms'
+import { AuthTokenStatelessService } from './AuthTokenStatelessService.ts'
 
 export interface AuthEvents {
     'auth:registered': {
@@ -31,17 +33,17 @@ export interface AuthResult {
     message: string
 }
 
-export interface AuthenticateOptions {
-    tokenTypes?: string[]
-}
-
 export default class AuthService {
     public static __container_entry_key = 'AuthService'
 
     public hasher: HasherService
     public users: UserRepository
-    public tokens: TokenRepository
+    public tokens: AuthTokenService
     public notifyer: AuthNotifyService | null = null
+
+    constructor() {
+        this.tokens = new AuthTokenStatelessService()
+    }
 
     public static create() {
         return new AuthService()
@@ -57,7 +59,7 @@ export default class AuthService {
         return this
     }
 
-    public setTokenRepository(tokens: TokenRepository) {
+    public setTokenService(tokens: AuthTokenService) {
         this.tokens = tokens
         return this
     }
@@ -101,18 +103,21 @@ export default class AuthService {
             }
         }
 
-        // Create auth token on successful login
+        const expires = config.get('auth.token_expires', '7d')
+
+        const expiresAt = new Date(Date.now() + ms(expires))
+
         const token = await this.tokens.generate({
-            user_id: user.id,
-            type: 'auth',
-            expires_in_hours: 24 // Token expires in 24 hours
+            type: 'access',
+            user_id: String(user.id),
+            expires_at: expiresAt,
         })
 
         return {
             user,
-            token: token.token,
+            token: token.value,
             success: true,
-            message: 'Login successful'
+            message: $t('Login successful')
         }
     }
 
@@ -124,24 +129,18 @@ export default class AuthService {
         return this.hasher.hash(password)
     }
 
-    async authenticate(tokenValue?: string | null, options?: AuthenticateOptions) {
+    async authenticate(tokenValue?: string | null) {
         if (!tokenValue) {
             return null
         }
 
-        const token = await this.tokens.findActiveToken(tokenValue)
+        const token = await this.tokens.verify(tokenValue)
 
         if (!token) {
             return null
         }
 
-        const allowedTypes = options?.tokenTypes || ['auth']
-
-        if (!allowedTypes.includes(token.type)) {
-            return null
-        }
-
-        return await this.users.findById(token.user_id)
+        return await this.users.findById(Number(token.user_id))
     }
 
     public async sendVerificationEmail(user: UserEntity): Promise<void> {
@@ -149,16 +148,18 @@ export default class AuthService {
             throw new BaseException('Email notifyer is set', 500)
         }
 
+        const expiresAt = new Date(Date.now() + ms('1d')) // Token expires in 1 day
+
         const token = await this.tokens.generate({
-            user_id: user.id,
-            type: 'email_verification',
-            expires_in_hours: 24 // Token expires in 24 hours
+            user_id: String(user.id),
+            type: 'verify-email',
+            expires_at: expiresAt
         })
         
         // api request url for email verification
         const url = makeUrl('/api/auth/verify-email', {
             query: {
-                token: token.token
+                token: token.value
             }
         })
 
@@ -173,16 +174,18 @@ export default class AuthService {
             throw new BaseException('Email notifyer is set', 500)
         }
 
+        const expiresAt = new Date(Date.now() + ms('1h')) // Token expires in 1 hour
+
         const token = await this.tokens.generate({
-            user_id: user.id,
-            type: 'password_reset',
-            expires_in_hours: 1 // Token expires in 1 hour
+            user_id: String(user.id),
+            type: 'reset-password',
+            expires_at: expiresAt
         })
         
         // page url for password reset
         const url = makeUrl('/auth/reset-password', {
             query: {
-                token: token.token
+                token: token.value
             }
         })
 
@@ -239,32 +242,34 @@ export default class AuthService {
     }
 
 
-    async logout(value: string): Promise<boolean> {
-        return this.tokens.revokeByToken(value)
+    async logout(value: string) {
+        return this.tokens.revoke(value)
     }
 
     public async verify(value: string): Promise<UserEntity> {
-        const token = await this.tokens.findOneOrFail({
-            token: value,
-            type: 'email_verification',
-            active: true,
-        })
+        const token = await this.tokens.verify(value)
 
-        return this.users.verifyById(token.user_id)
+        if (!token || token.type !== 'verify-email') {
+            throw new BaseException('Invalid or expired token', 400)
+        }
+
+        return this.users.verifyById(Number(token?.user_id))
     }
 
     public async resetPassword(tokenValue: string, newPassword: string) {
-        const token = await this.tokens.findOneOrFail({
-            token: tokenValue,
-            type: 'password_reset',
-            active: true,
-        })
+        const token = await this.tokens.verify(tokenValue)
 
-        await this.users.updateById(token.user_id, {
+        if (!token || token.type !== 'reset-password') {
+            throw new BaseException('Invalid or expired token', 400)
+        }
+
+        const userId = Number(token.user_id)
+
+        await this.users.updateById(userId, {
             password: newPassword
         })
 
-        await this.tokens.revoke(token)
+        await this.tokens.revoke(tokenValue)
     }
 
 }
