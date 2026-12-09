@@ -1,16 +1,5 @@
-import { BaseException, tryCatch } from "#shared/index.ts"
-
-class MiddlewareNotAvailableException extends BaseException {
-    constructor(name: PropertyKey) {
-        super(`Middleware ${String(name)} is not available`, 500)
-    }
-}
-
-interface MiddlewareOptions {
-    required?: boolean
-    ignoreErrors?: boolean
-    timeout?: number
-}
+import MiddlewareNotAvailableException from "#shared/exceptions/MiddlewareNotAvailable.ts"
+import { tryCatch } from "#shared/utils/tryCatch.ts"
 
 export type MiddlewareInput<T extends Record<string, any>, K extends keyof T> = Parameters<T[K]>
 
@@ -25,57 +14,29 @@ export type MiddlewareHandler<
     ...args: Parameters<T[K]>
 ) => ReturnType<T[K]> | Promise<Awaited<ReturnType<T[K]>>>
 
-export interface MiddlewareExecutorOptions<
-    T extends Record<string, any> = Record<string, any>,
-    C extends Record<string, any> = Record<string, any>
+export interface MiddlewareHandlerFunction<
+    T extends Record<string, any>,
+    C extends Record<string, any>
 > {
-    service: MiddlewareRegistry<T, C>
-    context: Record<string, any>
+    <K extends keyof T>(
+        name: K,
+        ...args: MiddlewareInput<T, K>
+    ): Promise<MiddlewareOutput<T, K> | undefined>
+
+    options(options: MiddlewareHandlerFunctionOptions): MiddlewareHandlerFunction<T, C>
+
+    execute<K extends keyof T>(
+        name: K,
+        ...args: MiddlewareInput<T, K>
+    ): Promise<MiddlewareOutput<T, K> | undefined>
 }
 
-export class MiddlewareExecutor<
-    T extends Record<string, any> = Record<string, any>,
-    C extends Record<string, any> = Record<string, any>
-> {
-    public _options: MiddlewareOptions = {}
-    public context: C
-    private service: MiddlewareRegistry<T, C>
-
-    constructor(options: MiddlewareExecutorOptions<T, C>) {
-        this.service = options.service
-        this.context = options.context as C
-    }
-
-    public options(options: MiddlewareOptions) {
-        this._options = options
-
-        return this
-    }
-
-    public async execute<K extends keyof T>(name: K, ...args: MiddlewareInput<T, K>): Promise<MiddlewareOutput<T, K> | undefined> {
-        const middleware = this.service.resolve(name)
-
-        if (!middleware) {
-            if (this._options.required) {
-                throw new MiddlewareNotAvailableException(name)
-            }
-
-            return null as any
-        }
-
-        const [error, result] = await tryCatch(() => middleware(this.context, ...args))
-
-        if (error) {
-            if (this._options.ignoreErrors) {
-                return null as any
-            }
-
-            throw error
-        }
-
-        return result as MiddlewareOutput<T, K>
-    }
+export interface MiddlewareHandlerFunctionOptions {
+    required?: boolean
+    ignoreErrors?: boolean
+    timeout?: number
 }
+
 
 export default class MiddlewareRegistry<
     T extends Record<string, any> = Record<string, any>,
@@ -98,10 +59,47 @@ export default class MiddlewareRegistry<
         const middleware = this.registered.get(name)
 
         if (!middleware) {
-            throw new MiddlewareNotAvailableException(name)
+            return null
         }
 
         return middleware as MiddlewareHandler<T, K, C>
+    }
+
+    create(context: C, options: MiddlewareHandlerFunctionOptions = {}): MiddlewareHandlerFunction<T, C> {
+        const service = this as unknown as MiddlewareRegistry<T, C>
+
+        const execute = async <K extends keyof T>(name: K, ...args: MiddlewareInput<T, K>): Promise<MiddlewareOutput<T, K> | undefined> => {
+            const middleware = service.resolve(name)
+
+            if (!middleware && !options.required) return
+
+            if (!middleware) throw new MiddlewareNotAvailableException(name)
+
+            const [error, result] = await tryCatch(
+                () => middleware(context, ...args)
+            )
+
+            if (error) {
+                if (options.ignoreErrors) return undefined as any
+                throw error
+            }
+
+            return result as MiddlewareOutput<T, K>
+        }
+
+        const executor = Object.assign(<K extends keyof T>(name: K, ...args: MiddlewareInput<T, K>) => execute(name, ...args),
+            {
+                execute,
+                options(newOptions: MiddlewareHandlerFunctionOptions) {
+                    return service.create(
+                        context,
+                        { ...options, ...newOptions }
+                    )
+                }
+            }
+        )
+
+        return executor
     }
 }
 

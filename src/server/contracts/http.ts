@@ -1,8 +1,6 @@
-import type { AuthorizationContext } from '#server/middlewares/AuthorizationMiddleware.ts';
-import type { AuthSilenceMiddlewareContext } from '#server/middlewares/AuthSilenceMiddleware.ts';
-import type { MiddlewareExecutor } from '#server/services/MiddlewareService.ts';
+import type { MiddlewareHandlerFunction } from '#server/registries/MiddlewareRegistry.ts';
 import type CookieMapEntity from '#shared/entities/CookieMapEntity.ts';
-import type { MiddlewareContract } from './middleware';
+import type { MiddlewareContract } from './middleware.ts';
 
 export interface Request {
     [key: string]: any; // Allow additional properties
@@ -11,7 +9,7 @@ export interface Response {
     [key: string]: any; // Allow additional properties
 }
 
-export interface HttpContext extends AuthSilenceMiddlewareContext, AuthorizationContext  {
+export interface HttpContext {
     url: string;
     method: string;
     params: Record<string, string>
@@ -20,7 +18,7 @@ export interface HttpContext extends AuthSilenceMiddlewareContext, Authorization
     cookie: CookieMapEntity
     request: Request;
     response: Response;
-    middleware: MiddlewareExecutor<MiddlewareContract, HttpContext>;
+    middleware: MiddlewareHandlerFunction<MiddlewareContract, HttpContext>;
     [key: string]: any; // Allow additional properties
 }
 

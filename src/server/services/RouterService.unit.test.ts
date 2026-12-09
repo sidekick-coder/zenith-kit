@@ -4,6 +4,7 @@ import {
     expect,
     vi
 } from 'vitest'
+import path from 'node:path'
 import Router from './RouterService.ts'
 
 describe('Router', () => {
@@ -38,5 +39,30 @@ describe('Router', () => {
         const route = router.resolve('GET', '/files/documents/test.pdf')
         expect(route).toBeTruthy()
         expect(route?.handler).toBe(handler)
+    })
+
+    it('should add routes from a source directory', async () => {
+        const router = new Router()
+
+        router.addSource({
+            id: 'fixtures',
+            prefix: '',
+            directory: path.resolve(import.meta.dirname, '../../test/fixtures/routes')
+        })
+
+        const route = router.resolve('GET', '/')
+
+        expect(route).toBeTruthy()
+        await expect(route?.handler({})).resolves.toEqual({
+            route: 'index'
+        })
+
+        const userRoute = router.resolve('POST', '/users/42')
+
+        expect(userRoute).toBeTruthy()
+        await expect(userRoute?.handler({ id: '42' })).resolves.toEqual({
+            route: 'user',
+            id: '42'
+        })
     })
 })
