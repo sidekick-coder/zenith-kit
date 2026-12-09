@@ -9,6 +9,11 @@ export function useLayoutOptions() {
         options.value = layout.getOptions()
     }
 
+    function set(options: Record<string, any>) {
+        layout.setOptions(options)
+        refresh()
+    }
+
     emmitter.on('layout:change', refresh)
     emmitter.on('layout:set-options', refresh)
 

@@ -1,5 +1,5 @@
 import type { EventContract } from "#client/contracts/events.ts";
-import type { EmmitterHandler, OnDebounceOptions, OnOptions } from "#shared/index.ts";
+import type { EmmitterHandler, OnDebounceOptions, OnOptions } from "@sidekick-coder/zenith-kit/shared";
 import emmitter from "#client/facades/emmitter.ts";
 import { onMounted, onUnmounted } from "vue";
 
