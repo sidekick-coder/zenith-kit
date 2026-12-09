@@ -23,7 +23,7 @@ export default class ExceptionService {
         }
     }
 
-    public handle(error: Error, response: Response) {
+    public handle(error: any, response: Response) {
 
         const errorName = error.name || 'Internal Server Error'
         const errorMessage = error.message || 'An unexpected error occurred'
@@ -33,12 +33,21 @@ export default class ExceptionService {
             this.logger.error(error)
         }
 
-        return response.status(errorStatus).json({
+        let data: any = {
             error: errorName,
             message: errorMessage,
             status: errorStatus,
-            stack: this.env.development ? error.stack : undefined,
-        })
+        }
+
+        if (error['toJSON'] && typeof error['toJSON'] === 'function') {
+            data = error['toJSON']()
+        }
+
+        if (this.env.development) {
+            data.stack = error.stack
+        }
+
+        return response.status(errorStatus).json(data)
     }
 }
 
