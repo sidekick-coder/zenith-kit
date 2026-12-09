@@ -151,6 +151,9 @@ export default class RouterService extends BaseService<RouterRoute> {
 
         const suffix = routePath.match(/\.(post|patch|delete|put|update)$/)?.[1]
         const method = suffix?.toUpperCase() || 'GET'
+        if (suffix) {
+            routePath = routePath.slice(0, -(suffix.length + 1))
+        }
         const source = options?.source || 'unknown'
         let middlewares = [] as RouterRoute['middlewares']
 
