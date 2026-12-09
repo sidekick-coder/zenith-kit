@@ -147,4 +147,8 @@ export default class RouterService {
     public isReady() {
         return this.vueRouter.isReady()
     }
+
+    public beforeEach(guard: NavigationGuard) {
+        this.vueRouter.beforeEach(guard)
+    }
 }

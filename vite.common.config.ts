@@ -16,7 +16,10 @@ const externals = [
 
     'vee-validate',
     /^vee-validate\//,
-    
+
+    '@sidekick-coder/zenith-kit/shared',
+    /^@sidekick-coder\/zenith-kit\/shared\//,
+
     // '@vueuse/core',
     // '@vueuse/router',
     // 'vee-validate',
@@ -51,6 +54,16 @@ plugins.push(tailwindcss())
 export default defineConfig({
     customLogger: logger,
     plugins: plugins,
+    resolve: {
+        alias: [
+            {
+                // find: /^#shared\/(.*)$/,
+                // replacement: '@sidekick-coder/zenith-kit/shared/$1',
+                find: /^#shared\/(.*)\.ts$/,
+                replacement: '@sidekick-coder/zenith-kit/shared/$1',
+            }
+        ]
+    },
     build: {
         minify: process.env.NO_MINIFY ? false : true,
         rollupOptions: {

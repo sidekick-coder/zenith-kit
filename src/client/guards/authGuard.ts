@@ -1,5 +1,6 @@
 import type { NavigationGuard, RouteLocationNormalized } from 'vue-router'
-import auth from '#client/facades/auth.ts'
+import logger from '#client/facades/logger.ts'
+import guard from '#client/facades/guard.ts'
 
 export interface AuthGuardOptions {
     redirect: string | ((to: RouteLocationNormalized) => string)
@@ -7,15 +8,12 @@ export interface AuthGuardOptions {
 }
 
 export function createAuthGuard(options: AuthGuardOptions): NavigationGuard {
-    const exclude = options.exclude || ['/auth/login', '/auth/register']
+    return (to, from, next) => {
+        logger.warn('authGuard is deprecated and will be removed in future versions. Please use the new api guard(authenticated, options) instead.')
 
-    return (to) => {
+        const g = guard('authenticated', options)
 
-        if (!auth.user && !exclude.includes(to.path)) {
-            const redirectPath = typeof options.redirect === 'function' ? options.redirect(to) : options.redirect
-
-            return redirectPath
-        }
+        return g(to, from, next)
     }
 }
 

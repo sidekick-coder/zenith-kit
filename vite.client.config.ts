@@ -14,6 +14,7 @@ const prebuild = () => ({
                 'src/client/composables',
                 'src/client/contracts',
                 'src/client/repositories',
+                'src/client/registries',
                 'src/client/mixins',
                 'src/client/facades',
                 'src/client/loaders',
