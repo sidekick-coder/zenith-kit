@@ -70,15 +70,21 @@ const watchEntries = []
 if (process.env.ZENITH_SERVER_WATCH) {
     const watchDirs = process.env.ZENITH_SERVER_WATCH.split(':')
 
-    watchDirs.forEach(dir => watchEntries.push(path.resolve(cwd, dir)))
+    watchDirs
+        .map(dir => dir.trim())
+        .filter(dir => dir.length > 0)
+        .forEach(dir => watchEntries.push(path.resolve(cwd, dir)))
 }
 
 async function main() {
     const filename = path.join(ZENITH_BASE_PATH, 'bin', 'server.js')
 
-    const args = process.argv.slice(2) 
+    const args = process.argv.slice(2)
 
     args.unshift(filename)
+
+    // source map 
+    args.push('--enable-source-maps')
 
     const node = cp.spawn(process.execPath, args, {
         stdio: 'inherit',
