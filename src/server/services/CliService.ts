@@ -6,6 +6,7 @@ import EmmitterService from '#shared/services/EmmitterService.ts'
 import LoggerService from '#shared/services/LoggerService.ts'
 import { tryCatch } from '#shared/utils/tryCatch.ts'
 import * as inquirer from '@inquirer/prompts'
+import fs from 'fs'
 
 export interface CliEvents {
     'cli:registered': {
@@ -84,6 +85,11 @@ export default class CliService extends CliCommand {
 
     public async loadDir(dir: string) {
         const startTime = Date.now()
+
+        if (!fs.existsSync(dir)) {
+            this.logger.warn(`directory ${dir} does not exist, skipping`)
+            return
+        }
 
         const mods = await importAll(dir, {
             exclude: ['.test.ts', '.spec.ts', '.test.js', '.spec.js', '.d.ts', '.d.mts', '.d.cts'],
