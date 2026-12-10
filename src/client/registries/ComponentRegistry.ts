@@ -1,4 +1,3 @@
-import { BaseException } from "#shared/index.ts";
 import type { Component } from "vue";
 
 export interface ComponentEntry {
@@ -12,10 +11,6 @@ export default class ComponentRegistry {
     public entries: Map<string, ComponentEntry> = new Map();
 
     public register(entry: ComponentEntry): void {
-        if (this.entries.has(entry.id)) {
-            throw new BaseException(`Component with id "${entry.id}" is already registered.`);
-        }
-
         this.entries.set(entry.id, entry);
     }
 
