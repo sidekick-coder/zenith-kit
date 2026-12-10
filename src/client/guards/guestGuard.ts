@@ -1,18 +1,18 @@
 import guard from '#client/facades/guard.ts'
 import logger from '#client/facades/logger.ts'
-import type { NavigationGuard } from 'vue-router'
+import type { NavigationGuardWithThis } from 'vue-router'
 
 export interface GuestGuardOptions {
     redirect?: string
 }
 
-export function createGuestGuard(options?: GuestGuardOptions): NavigationGuard {
-    return (to, from, next) => {
-        logger.warn('guestGuard  is deprecated and will be removed in future versions. Please use the new api guard(authenticated, options) instead.')
+export function createGuestGuard(options?: GuestGuardOptions): NavigationGuardWithThis<undefined> {
+    return async (to, from) => {
+        logger.warn('guestGuard is deprecated and will be removed in future versions. Please use the new guards api.')
 
-        const g = guard('authenticated', options)
+        const g: any = guard('auth:guest', options)
 
-        return g(to, from, next)
+        return g(to, from)
     }
 }
 

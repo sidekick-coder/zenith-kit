@@ -3,7 +3,7 @@ import config from '#client/facades/config.ts'
 import logger from '#client/facades/logger.ts'
 
 const setupGuard: NavigationGuard = (to) => {
-    logger.warn('guestGuard is deprecated and will be removed in future versions. Please use the new auth middleware instead.')
+    logger.warn('setupGuard is deprecated and will be removed in future versions.')
 
     const setup = config.get<any>('setup')
 

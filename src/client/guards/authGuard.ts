@@ -8,12 +8,12 @@ export interface AuthGuardOptions {
 }
 
 export function createAuthGuard(options: AuthGuardOptions): NavigationGuard {
-    return (to, from, next) => {
-        logger.warn('authGuard is deprecated and will be removed in future versions. Please use the new api guard(authenticated, options) instead.')
+    return (to, from) => {
+        logger.warn('authGuard is deprecated and will be removed in future versions. Please use the new api guards instead.')
 
-        const g = guard('authenticated', options)
+        const g: any = guard('auth:required', options)
 
-        return g(to, from, next)
+        return g(to, from)
     }
 }
 

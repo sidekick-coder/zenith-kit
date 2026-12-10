@@ -21,11 +21,14 @@ export interface RouterEvents {
 export interface RouterSource {
     files: Record<string, any>
     prefix?: string
-    layout?: string
-    guards?: NavigationGuard[] | ((record: RouteRecordRaw) => NavigationGuard[]);
+    layout?: string | ((record: RouteRecordRaw) => string)
+    /** @deprecated use guard instead */
+    guards?: NavigationGuard | NavigationGuard[];
+    guard?: NavigationGuard | NavigationGuard[];
     strip?: (string | RegExp)[];
     exclude?: (string | RegExp)[];
     refine?: (records: RouteRecordRaw[]) => RouteRecordRaw[];
+    transform?: (record: RouteRecordRaw) => RouteRecordRaw;
 }
 
 interface RouterServiceOptions {
@@ -118,16 +121,32 @@ export default class RouterService {
                 beforeEnter: [] as NavigationGuard[],
             }
 
-            if (source.guards && Array.isArray(source.guards)) {
-                record.beforeEnter = source.guards
+            const guards: NavigationGuard[] = []
+
+            const sourceGuard = source.guard || source.guards
+
+            if (typeof sourceGuard === 'function') {
+                guards.push(sourceGuard)
             }
 
-            if (source.guards && typeof source.guards === 'function') {
-                record.beforeEnter = source.guards(record)
+            if (Array.isArray(sourceGuard)) {
+                guards.push(...sourceGuard)
             }
 
-            if (source.layout) {
+            if (source.layout && typeof source.layout === 'string') {
                 set(record, 'meta.layout', source.layout)
+            }
+
+            if (source.layout && typeof source.layout === 'function') {
+                set(record, 'meta.layout', source.layout(record))
+            }
+
+            if (guards.length) {
+                record.beforeEnter = guards
+            }
+
+            if (source.transform) {
+                source.transform(record)
             }
 
             routes.push(record)
@@ -148,7 +167,7 @@ export default class RouterService {
         return this.vueRouter.isReady()
     }
 
-    public beforeEach(guard: NavigationGuard) {
-        this.vueRouter.beforeEach(guard)
+    public beforeEach: typeof this.vueRouter.beforeEach = (guard) => {
+        return this.vueRouter.beforeEach(guard)
     }
 }
