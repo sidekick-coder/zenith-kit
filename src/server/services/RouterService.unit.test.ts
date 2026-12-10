@@ -50,9 +50,10 @@ describe('Router', () => {
             directory: path.resolve(import.meta.dirname, '../../test/fixtures/routes')
         })
 
-        expect(router.list()).toHaveLength(7)
+        expect(router.list()).toHaveLength(8)
         expect(router.list().map(({ path, method }) => ({ path, method }))).toEqual(expect.arrayContaining([
             { path: '/', method: 'GET' },
+            { path: '/users', method: 'POST' },
             { path: '/users/:id', method: 'POST' },
             { path: '/posts/:id', method: 'PATCH' },
             { path: '/articles/:id', method: 'PUT' },
@@ -72,6 +73,14 @@ describe('Router', () => {
 
         expect(userRoute).toBeTruthy()
         await expect(userRoute?.handler({ id: '42' })).resolves.toEqual({
+            route: 'user',
+            id: '42'
+        })
+
+        const usersRoute = router.resolve('POST', '/users')
+
+        expect(usersRoute).toBeTruthy()
+        await expect(usersRoute?.handler({ id: '42' })).resolves.toEqual({
             route: 'user',
             id: '42'
         })
