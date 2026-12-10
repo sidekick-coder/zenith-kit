@@ -1,3 +1,4 @@
+
 export default class BaseEntity<T extends object> {
     constructor(schema: T) {
         Object.assign(this, schema)
