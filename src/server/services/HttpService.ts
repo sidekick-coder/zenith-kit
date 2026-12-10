@@ -1,9 +1,8 @@
 import type { Server } from 'http'
 import type { Request, Response, Application, NextFunction } from 'express'
 import type { CorsOptions } from 'cors'
-import Router from './RouterService.ts'
+import Router, { type RouterRoute } from './RouterService.ts'
 import ExceptionService from './ExceptionService.ts'
-import Route from '#server/entities/RouteEntity.ts'
 import { tryCatch } from '#shared/utils/tryCatch.ts'
 import EmmitterService from '#shared/services/EmmitterService.ts'
 import LoggerService from '#shared/services/LoggerService.ts'
@@ -12,6 +11,9 @@ import CookieMapEntity from '#server/entities/CookieMapEntity.ts'
 import EnvService from './EnvService.ts'
 import { createRequire } from 'module'
 import { dataPath } from '#server/utils/basePath.ts'
+import services from '#server/facades/services.ts'
+import ResponseClient from '#server/entities/ResposeClient.ts'
+import { set } from 'lodash-es'
 
 const require = createRequire(import.meta.url)
 
@@ -36,7 +38,7 @@ export default class HttpService {
     public emmitter: EmmitterService
     public env: EnvService
     public debug = false
-    public onUnhandlerRouted: ((req: Request, res: Response) => void) | null = null
+    public onUnhandlerRouted: ((context: HttpContext) => void) | null = null
 
     constructor(options: HttpServiceOptions) {
         this.debug = options.debug || false
@@ -70,20 +72,48 @@ export default class HttpService {
         return this.app
     }
 
+    public createContext(request: Request, response: Response): HttpContext {
+        const url = new URL(request.originalUrl, `http://${request.headers.host}`)
+
+        const ctx: HttpContext = {
+            response,
+            request,
+
+            url: url.pathname,
+            method: request.method.toLowerCase(),
+            params: {},
+            query: {},
+            body: request.body || {},
+
+            cookie: new CookieMapEntity(request, response),
+            client: new ResponseClient(),
+            middleware: null as any,
+            addContext: null as any,
+        }
+
+        ctx.middleware = services.middlewares.create(ctx as HttpContext)
+
+        ctx.addContext = (key: string, value: any) => {
+            set(ctx, key, value)
+        }
+
+        return ctx
+    }
+
     public routes() {
-        this.app.use('*all', (req, res) => {
+        this.app.use('*all', async (req, res) => {
             const url = new URL(req.originalUrl, `http://${req.headers.host}`)
             const method = req.method.toLowerCase()
 
             const route = this.router.resolve(method, url.pathname)
+            const ctx = this.createContext(req, res)
 
             if (this.router.debug) {
                 this.router.logger.debug(`${method.toUpperCase()} ${url.pathname}`)
             }
 
             if (route) {
-
-                return this.execute(url, req, res, route)
+                return this.execute(route, ctx)
             }
 
             if (url.pathname.startsWith('/api/')) {
@@ -93,8 +123,10 @@ export default class HttpService {
                 })
             }
 
+            await this.router.applyMiddlewares(ctx)
+
             if (this.onUnhandlerRouted) {
-                return this.onUnhandlerRouted(req, res)
+                return this.onUnhandlerRouted(ctx)
             }
 
             return res.status(404).json({
@@ -122,25 +154,16 @@ export default class HttpService {
         })
     }
 
-    public async execute(url: URL, request: Request, response: Response, route: Route) {
+    public async execute(route: RouterRoute, ctx: HttpContext) {
+        const response = ctx.response
 
-        const ctx: Omit<HttpContext, 'acl'> = {
-            response,
-            request,
-
-            url: url.pathname,
-            method: request.method.toLowerCase(),
-            params: Route.params(route.path, url.pathname),
-            query: Route.query(url.href),
-            body: request.body || {},
-
-            cookie: new CookieMapEntity(request, response)
-        }
+        ctx.params = this.router.parseParams(route.path, ctx.url)
+        ctx.query = this.router.parseQuery(ctx.request.originalUrl)
 
         const [error, result] = await tryCatch(() => this.router.execute(route, ctx))
 
         if (error) {
-            this.exception.handle(error, response)
+            this.exception.handle(error, response as any)
             return
         }
 

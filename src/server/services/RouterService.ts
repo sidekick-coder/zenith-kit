@@ -204,14 +204,10 @@ export default class RouterService extends BaseService<RouterRoute> {
 
     }
 
-    public async execute(route: RouterRoute, ctx: any = {}) {
-        if (!route.handler) {
-            throw new Error(`Route handler not found for ${route.method} ${route.path}`)
-        }
-
+    public async applyMiddlewares(ctx: HttpContext, extras: DefineMiddleware[] = []) {
         ctx.middleware = services.middlewares.create(ctx)
 
-        const middlewares = this.middleware.concat(route.middlewares || [])
+        const middlewares = this.middleware.concat(extras || [])
 
         for await (const middleware of middlewares) {
             const result = await middleware(ctx)
@@ -220,10 +216,16 @@ export default class RouterService extends BaseService<RouterRoute> {
                 return result
             }
         }
+    }
 
+    public async execute(route: RouterRoute, ctx: any = {}) {
+        if (!route.handler) {
+            throw new Error(`Route handler not found for ${route.method} ${route.path}`)
+        }
+
+        await this.applyMiddlewares(ctx, route.middlewares)
 
         return route.handler(ctx)
     }
-
 
 }

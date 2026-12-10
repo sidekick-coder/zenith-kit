@@ -1,5 +1,6 @@
 import LoggerService from '#shared/services/LoggerService.ts'
 import RouterPathService from './RouterPathService.ts'
+import * as qs from 'qs-esm'
 
 export interface RouterMiddleware<C extends Record<string, any> = Record<string, any>> {
     (ctx: C): any
@@ -45,5 +46,42 @@ export default class RouterService<R extends RouterRoute = RouterRoute> {
 
     public list() {
         return this.routes
+    }
+
+    public parseParams(routePath: string, requestPath: string): Record<string, string> {
+        const params: Record<string, string> = {}
+
+        const routeSegments = routePath.split('/').filter(Boolean)
+        const requestSegments = requestPath.split('/').filter(Boolean)
+
+        for (let i = 0; i < routeSegments.length; i++) {
+            const routeSegment = routeSegments[i]
+            const requestSegment = requestSegments[i]
+
+            if (routeSegment.startsWith(':')) {
+                const paramName = routeSegment.slice(1) // Remove the ':' prefix
+                params[paramName] = requestSegment
+            }
+
+            if (routeSegment === '*') {
+                // Capture all remaining segments as a single path
+                const remainingSegments = requestSegments.slice(i)
+                params['*'] = remainingSegments.join('/')
+                break
+            }
+        }
+
+        return params
+    }
+
+    public parseQuery(requestPath: string): Record<string, string> {
+        const query: Record<string, string> = {}
+        const queryString = requestPath.split('?')[1]
+
+        if (!queryString) {
+            return query
+        }
+
+        return qs.parse(queryString) as Record<string, string>
     }
 }
