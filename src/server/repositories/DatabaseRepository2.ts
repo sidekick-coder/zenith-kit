@@ -1,6 +1,6 @@
 import type { Selectable } from 'kysely'
 import BaseException from '#shared/exceptions/BaseException.ts'
-import { now, type SelectBuilder } from '#server/queries/common.ts'
+import { now, type SelectBuilder } from '#server/utils/databaseUtils.ts'
 import { set } from 'lodash-es'
 import type { DatabaseContract } from '#server/contracts/database.ts'
 import type DatabaseGateway from '#server/gateways/DatabaseGateway.ts'

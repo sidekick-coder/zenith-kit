@@ -37,7 +37,6 @@ export function buildServer() {
             'src/server/contracts',
             'src/server/loaders',
             'src/server/entities',
-            'src/server/queries',
             'src/server/relations',
             'src/server/utils',
         ]

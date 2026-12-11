@@ -2,7 +2,7 @@ import DatabaseRepository from '#server/repositories/DatabaseRepository.ts'
 import { validator } from '#shared/index.ts'
 import type { Permission } from '#shared/schemas/permissionSchema.ts'
 import type { Expression, SqlBool } from 'kysely'
-import type { SelectBuilder } from '../queries'
+import type { SelectBuilder } from '#server/utils/databaseUtils.ts'
 
 interface QueryOptionAssigment {
     type: string
