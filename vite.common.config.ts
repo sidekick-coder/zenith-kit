@@ -34,7 +34,7 @@ const externals = [
 ]
 
 const plugins: UserConfig['plugins'] = [
-    vue(),
+    vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith('html-template'), } } }),
 ]
 
 plugins.push(dts({
