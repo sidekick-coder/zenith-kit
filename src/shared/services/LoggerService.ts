@@ -1,6 +1,6 @@
 import NotImplemented from "#shared/exceptions/NotImplemented.ts"
 
-export type LoggerLevel = 'info' | 'debug' | 'warn' | 'error' | 'verbose'
+export type LoggerLevel = 'error' | 'warn' | 'info' | 'verbose' | 'debug' | 'silly'
 
 export interface LoggerChildOptions {
     label?: string
@@ -23,49 +23,19 @@ export default class LoggerService {
             'warn': 1,
             'info': 2,
             'verbose': 3,
-            'debug': 4
+            'debug': 4,
+            'silly': 5
         }
 
         return map[level] <= map[this.level]
     }
 
-    public info(message: string, meta?: any): void {
+    public log(level: LoggerLevel, message: string, meta?: any): void {
         throw new NotImplemented({
             logMessage: message,
             logMeta: meta,
-            details: `${this.constructor.name}.info() is not implemented.`
-        })
-    }
-    
-    public debug(message: string, meta?: any): void {
-        throw new NotImplemented({
-            logMessage: message,
-            logMeta: meta,
-            details: `${this.constructor.name}.debug() is not implemented.`
-        })
-    }
-
-    public verbose(message: string, meta?: any): void {
-        throw new NotImplemented({
-            logMessage: message,
-            logMeta: meta,
-            details: `${this.constructor.name}.verbose() is not implemented.`
-        })
-    }
-    
-    public warn(message: string, meta?: any): void {
-        throw new NotImplemented({
-            logMessage: message,
-            logMeta: meta,
-            details: `${this.constructor.name}.warn() is not implemented.`
-        })
-    }
-    
-    public error(message: string | Error, meta?: any): void {
-        throw new NotImplemented({
-            logMessage: message,
-            logMeta: meta,
-            details: `${this.constructor.name}.error() is not implemented.`
+            level: level,
+            details: `${this.constructor.name}.log() is not implemented.`
         })
     }
 
@@ -75,4 +45,41 @@ export default class LoggerService {
             details: `${this.constructor.name}.child() is not implemented.`
         })
     }
+
+    public info(message: string, meta?: any): void {
+        if (!this.isEnabled('info')) return 
+
+        return this.log('info', message, meta)
+    }
+    
+    public debug(message: string, meta?: any): void {
+        if (!this.isEnabled('debug')) return
+
+        return this.log('debug', message, meta)
+    }
+
+    public verbose(message: string, meta?: any): void {
+        if (!this.isEnabled('verbose')) return
+
+        return this.log('verbose', message, meta)
+    }
+    
+    public warn(message: string, meta?: any): void {
+        if (!this.isEnabled('warn')) return
+
+        return this.log('warn', message, meta)
+    }
+    
+    public error(message: string | Error, meta?: any): void {
+        if (!this.isEnabled('error')) return
+
+        return this.log('error', message instanceof Error ? message.message : message, meta)
+    }
+
+    public silly(message: string, meta?: any): void {
+        if (!this.isEnabled('silly')) return
+
+        return this.log('silly', message, meta)
+    }
+
 }
