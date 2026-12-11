@@ -6,7 +6,6 @@ import {
 import type { NavigationGuard, Router } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import type { DefineComponent } from 'vue'
-import setupGuard from '#client/guards/setupGuard.ts'
 import set from 'lodash-es/set.js'
 
 export interface RouterEvents {
@@ -55,8 +54,6 @@ export default class RouterService {
                 return { top: 0 }
             },
         })
-
-        router.beforeEach(setupGuard)
 
         this.vueRouter = router
     }
