@@ -1,6 +1,6 @@
 import LoggerService from './LoggerService.ts'
 import LifecycleHook from '#shared/entities/LifecycleHook.ts'
-import type { Constructor } from '#shared/utils/compose.ts'
+import type { Constructor } from '#shared/utils/constructor.ts'
 import { tryCatch } from '../utils/tryCatch.ts'
 import { orderBy } from 'lodash-es'
 

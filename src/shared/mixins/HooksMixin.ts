@@ -1,4 +1,4 @@
-import type { Constructor } from '#shared/utils/compose.ts'
+import type { Constructor } from '#shared/utils/constructor.ts'
 
 export interface Listener {
     event: string

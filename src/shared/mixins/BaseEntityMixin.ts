@@ -1,4 +1,4 @@
-import type { Constructor } from '#shared/utils/compose.ts'
+import type { Constructor } from '#shared/utils/constructor.ts'
 
 interface CreateBaseEntityOptions {
     parse?: (data: any) => any

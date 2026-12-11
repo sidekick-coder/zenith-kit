@@ -15,10 +15,9 @@ export function defineAuthHandler(handler: AuthHandler): AuthHandler {
     return defineHandler(async (ctx) => {
         logger.warn('defineAuthHandler is deprecated and will be removed in future versions. Please use the new middleware api .')
 
-        await ctx.middleware('auth:required')
+        const result = await ctx.middleware('auth:required')
 
-        ctx.user = ctx['auth:user']
-        ctx.token = ctx['auth:token']
+        Object.assign(ctx, result)
 
         return handler(ctx as AuthenticatedContext)
     })

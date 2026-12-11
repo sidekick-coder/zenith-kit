@@ -1,5 +1,5 @@
-import { repositories } from "@sidekick-coder/zenith-kit/server"
-import { UserEntity, BaseException } from "@sidekick-coder/zenith-kit/shared"
+// import { repositories } from "@sidekick-coder/zenith-kit/server"
+// import { UserEntity, BaseException } from "@sidekick-coder/zenith-kit/shared"
 import type HttpService from "@sidekick-coder/zenith-kit/server/services/HttpService"
 import supertest, { type Test } from 'supertest'
 
@@ -40,22 +40,22 @@ export default class HttpTesterService {
         return this.create(this.request.post(url).send(body))
     }
 
-    public async loginByUser(user: UserEntity) {
-        const token = await repositories.tokens.generate({
-            type: 'auth',
-            user_id: user.id,
-        })
-
-        this.cookies['Authorization'] = token.token
-    }
-
-    public async loginByUsername(username: string) {
-        const user = await repositories.users.findOne({ username })
-
-        if (!user) {
-            throw new BaseException('User not found')
-        }
-
-        return this.loginByUser(user)
-    }
+    // public async loginByUser(user: UserEntity) {
+    //     const token = await repositories.tokens.generate({
+    //         type: 'auth',
+    //         user_id: user.id,
+    //     })
+    //
+    //     this.cookies['Authorization'] = token.token
+    // }
+    //
+    // public async loginByUsername(username: string) {
+    //     const user = await repositories.users.findOne({ username })
+    //
+    //     if (!user) {
+    //         throw new BaseException('User not found')
+    //     }
+    //
+    //     return this.loginByUser(user)
+    // }
 }

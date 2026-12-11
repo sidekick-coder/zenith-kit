@@ -1,4 +1,4 @@
-import type { Constructor } from '#shared/utils/compose.ts'
+import type { Constructor } from '#shared/utils/constructor.ts'
 
 export default function TimestampMixin<T extends Constructor>(base: T) {
     return class extends base {

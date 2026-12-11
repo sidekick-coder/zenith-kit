@@ -37,7 +37,7 @@ export function tsdown(config: Config) {
         minify: true,
         sourcemap: 'inline',
         treeshake: true,
-        deps: { neverBundle: config.externals || [] },
+        deps: { neverBundle: config.externals || [], alwaysBundle: ['valibot'] },
         hooks(hooks) {
             hooks.hook('build:before', hook)
         }

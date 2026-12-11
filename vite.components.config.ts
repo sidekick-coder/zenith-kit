@@ -12,7 +12,6 @@ const prebuild = () => ({
                 'src/client/composables/*.ts',
                 'src/client/components/ui/**/index.ts',
                 'src/client/components/*.vue',
-                'src/client/layouts/*.vue',
                 'src/client/css/styles.css',
             ]
         })

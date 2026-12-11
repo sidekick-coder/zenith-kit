@@ -1,8 +1,7 @@
 import BaseException from "#shared/exceptions/BaseException.ts"
+import type { Constructor } from "#shared/utils/constructor.ts"
 
-type Constructor<T = object> = new (...args: any[]) => T
-
-type EntryKey = string | symbol | Constructor
+export type EntryKey = string | symbol | Constructor
 
 export default class ContainerService {
     private entries = new Map<EntryKey, any>()

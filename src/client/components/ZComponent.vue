@@ -1,33 +1,70 @@
 <script setup lang="ts">
 import logger from '#client/facades/logger.ts';
 import services from '#client/facades/services.ts';
+import type { ComponentEntry } from '#client/registries/ComponentRegistry.ts';
 import { shallowRef, watch } from 'vue';
 
-const area = defineModel('area', { type: String })
+const props = defineProps({
+    id: {
+        type: String,
+        default: null
+    },
+    area: {
+        type: String,
+        default: null
+    },
+    single: {
+        type: Boolean,
+        default: false
+    }
+})
 
-const renderer = shallowRef<any>(null)
+const items = shallowRef<ComponentEntry[]>([])
 
-function load() {
-    renderer.value = null
+function loadArea(area: string) {
+    const result = [] as ComponentEntry[]
 
-    if (!area.value) {
-        logger.warn('z-component', 'No area specified')
-        return
+    for (const item of services.components.findManyByArea(area)) {
+        result.push(item)
     }
 
-    const c = services.components.findByArea(area.value)
-
-    if (!c) {
-        logger.warn('z-component', `No component found for area: ${area.value}`)
-        return
-    }
-
-    renderer.value = c.component
+    return result
 }
 
-watch(area, load, { immediate: true })
+function loadById(id: string) {
+    const c = services.components.find(id)
+
+    if (!c) {
+        logger.warn('z-component', `No component found for id: ${id}`)
+        return []
+    }
+
+    return [c]
+
+}
+
+function load() {
+    const result = []
+
+    if (props.area) {
+        result.push(...loadArea(props.area))
+    }
+
+    if (props.id) {
+        result.push(...loadById(props.id))
+    }
+
+    if (props.single && result.length > 1) {
+        items.value = [result[0]]
+        return
+    }
+
+    items.value = result
+}
+
+watch(() => props, load, { immediate: true, deep: true })
 </script>
 
 <template>
-    <component v-if="renderer" :is="renderer" />
+    <component v-for="item in items" :is="item.component" :key="item.id" v-bind="item.props" />
 </template>
