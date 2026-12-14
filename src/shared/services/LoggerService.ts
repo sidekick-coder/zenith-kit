@@ -11,6 +11,12 @@ export interface LoggerChildOptions {
 export default class LoggerService {
     public static __container_entry_key = 'LoggerService' 
     public level: LoggerLevel = 'info'
+    public meta: Record<string, any> = {}
+
+    public setMeta(meta: Record<string, any>) {
+        this.meta = meta
+        return this
+    }
 
     public setLevel(level: LoggerLevel) {
         this.level = level
@@ -31,19 +37,21 @@ export default class LoggerService {
     }
 
     public log(level: LoggerLevel, message: string, meta?: any): void {
-        throw new NotImplemented({
-            logMessage: message,
-            logMeta: meta,
-            level: level,
-            details: `${this.constructor.name}.log() is not implemented.`
+        console.log({
+            level,
+            message,
+            meta: { ...this.meta, ...meta }
         })
     }
 
     public child(options: LoggerChildOptions): LoggerService {
-        throw new NotImplemented({
-            logMessage: `Creating child logger with options: ${JSON.stringify(options)}`,
-            details: `${this.constructor.name}.child() is not implemented.`
-        })
+        const logger = new LoggerService()
+
+        logger.setLevel(options.level || this.level)
+
+        logger.setMeta({ ...this.meta, ...options.meta })
+
+        return logger
     }
 
     public info(message: string, meta?: any): void {
