@@ -1,7 +1,4 @@
-import BaseEntity from '#shared/mixins/BaseEntityMixin.ts'
-import { compose } from '#shared/utils/compose.ts'
-
-export default class MenuItem extends compose(BaseEntity) {
+export default class MenuItem  {
     public id: string
     public label: string
     public layout: string
@@ -13,4 +10,18 @@ export default class MenuItem extends compose(BaseEntity) {
     public order?: number
     public icon?: any
     public parent?: string
+
+    public static from(data: Partial<MenuItem>) {
+        const instance = new MenuItem()
+
+        Object.assign(instance, data)
+
+        return instance
+    }
+
+    public merge(data: Partial<MenuItem>) {
+        Object.assign(this, data)
+
+        return this
+    }
 }

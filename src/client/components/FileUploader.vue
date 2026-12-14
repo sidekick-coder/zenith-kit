@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { $file } from '#client/utils/file.ts'
-import { tryCatch } from '#shared/utils/tryCatch.ts'
 import Button from '#client/components/ZButton.vue'
 import Icon from '#client/components/Icon.vue'
-import acl from '#client/facades/acl.ts'
 import fetcher from '#client/facades/fetcher.ts'
 import toast from '#client/facades/toast.ts'
 
@@ -48,10 +45,6 @@ const props = defineProps({
     },
 })
 
-const emit = defineEmits<{
-    (e: 'uploaded', response: any | any[]): void
-}>()
-
 const fileId = defineModel<number | undefined | null>('fileId', { type: Number, })
 
 const fileUrl = defineModel<string | undefined | null>('fileUrl', { type: String, })
@@ -59,17 +52,6 @@ const fileUrl = defineModel<string | undefined | null>('fileUrl', { type: String
 const loading = defineModel<boolean>('loading', {
     type: Boolean,
     default: false,
-})
-
-const hasPermission = computed(() => {
-    const data = {
-        purpose: props.purpose,
-        folder: props.folder,
-        max_size: props.maxSize,
-        mime_types: props.mimetypes,
-    }
-
-    return acl.can('create', 'FileUploadSession', data)
 })
 
 async function createSession(file: File) {
@@ -170,13 +152,10 @@ defineExpose({
 </script>
 
 <template>
-    <slot v-if="hasPermission" :handle="handle" :loading="loading">
+    <slot :handle="handle" :loading="loading">
         <Button type="button" variant="outline" :loading="loading" :disabled="disabled" @click="handle">
             <Icon name="Upload" class="size-4 mr-2" />
             {{ $t('Upload') }}
         </Button>
     </slot>
-    <Button v-else type="button" variant="outline" disabled class="text-xs text-red-600 mt-1 block">
-        {{ $t('Missing permissions for file upload') }}
-    </Button>
 </template>

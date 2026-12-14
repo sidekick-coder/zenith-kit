@@ -67,4 +67,6 @@ watch(() => props, load, { immediate: true, deep: true })
 
 <template>
     <component v-for="item in items" :is="item.component" :key="item.id" v-bind="item.props" />
+
+    <slot name="fallback" v-if="items.length === 0" />
 </template>

@@ -1,11 +1,9 @@
 import MenuItem from '#client/entities/MenuItemEntity.ts'
-import acl from '#client/facades/acl.ts'
 
 export interface ListFilter {
     layout?: string
     group?: string
     parent?: string
-    allowed?: boolean
 }
 
 export interface MenuEvents {
@@ -48,10 +46,6 @@ export default class MenuService {
 
         if (filter.parent) {
             items = items.filter(i => i.parent === filter.parent)
-        }
-
-        if (filter.allowed !== undefined && filter.allowed === true) {
-            items = items.filter(i => acl.can('view', i))
         }
 
         items.sort((a, b) => {
