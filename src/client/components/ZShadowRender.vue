@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, provide, ref } from 'vue'
 import type { PropType } from 'vue'
 import ZShadowRenderContent from './ZShadowRenderContent.vue'
 
@@ -21,6 +21,7 @@ const props = defineProps({
 const host = ref<HTMLElement>()
 const container = ref<HTMLElement>()
 const isHydrated = ref(false)
+
 
 onMounted(() => {
     if (!host.value) {
@@ -44,19 +45,14 @@ onMounted(() => {
 
     container.value = target
     isHydrated.value = true
+
+    provide('portal:to', container)
 })
 </script>
 
 <template>
-    <div
-        ref="host"
-        data-shadow-host
-        data-allow-mismatch="children"
-    >
-        <html-template
-            v-if="!isHydrated"
-            shadowrootmode="open"
-        >
+    <div ref="host" data-shadow-host data-allow-mismatch="children">
+        <html-template v-if="!isHydrated" shadowrootmode="open">
             <div data-shadow-container>
                 <z-shadow-render-content :link="props.link">
                     <slot />
@@ -64,10 +60,7 @@ onMounted(() => {
             </div>
         </html-template>
 
-        <Teleport
-            v-if="isHydrated"
-            :to="container"
-        >
+        <Teleport v-if="isHydrated" :to="container">
             <z-shadow-render-content :link="props.link">
                 <slot />
             </z-shadow-render-content>

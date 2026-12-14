@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue'
+import { inject, type HTMLAttributes } from 'vue'
 import { reactiveOmit } from '@vueuse/core'
 import {
   DropdownMenuContent,
@@ -17,6 +17,7 @@ const props = withDefaults(
   },
 )
 const emits = defineEmits<DropdownMenuContentEmits>()
+const to = inject<string | undefined>('portal:to', undefined)
 
 const delegatedProps = reactiveOmit(props, 'class')
 
@@ -24,7 +25,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
 
 <template>
-  <DropdownMenuPortal>
+    <DropdownMenuPortal :to="to">
     <DropdownMenuContent
       data-slot="dropdown-menu-content"
       v-bind="forwarded"

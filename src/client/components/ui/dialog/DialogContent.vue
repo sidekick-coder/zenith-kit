@@ -19,7 +19,7 @@ interface Props extends DialogContentProps {
     size?: 'default' | 'sm' | 'lg' | 'xl'
 }
 
-const to = inject<string | undefined>('dialog:to', undefined)
+const to = inject<string | undefined>('portal:to', undefined)
 
 const props = defineProps<Props>()
 const emits = defineEmits<DialogContentEmits>()
