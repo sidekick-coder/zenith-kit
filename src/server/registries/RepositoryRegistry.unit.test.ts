@@ -59,7 +59,7 @@ describe('RepositoryRegistry', () => {
 
     it('throws when using an unavailable repository through the proxy', () => {
         const service = new RepositoryRegistry<TestRepositories>()
-        const repositories = createRepositories(service)
+        const repositories = createRepositories(() => service)
 
         expect(() => repositories.users.getValue()).toThrowError(
             expect.objectContaining({
@@ -80,7 +80,7 @@ describe('RepositoryRegistry', () => {
         }
         service.register('users', repository)
 
-        const repositories = createRepositories(service)
+        const repositories = createRepositories(() => service)
 
         expect(repositories.users.value).toBe('users')
         expect(repositories.users.getValue()).toBe('users')
