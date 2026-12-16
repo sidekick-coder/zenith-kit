@@ -1,6 +1,7 @@
 import { EmmitterService as BaseEmmitterService } from "@sidekick-coder/zenith-kit/shared";
 import type { EventContract } from '#server/contracts/events.ts';
 import { importAll } from "#server/utils/importAll.ts";
+import fs from "fs";
 import type { DefineListener } from "#server/utils/defineListener.ts";
 
 export interface EmmitterSource {
@@ -10,6 +11,15 @@ export interface EmmitterSource {
 
 export default class EmmitterService extends BaseEmmitterService<EventContract> {
     public async addSource(source: EmmitterSource) {
+        const exists = await fs.promises.stat(source.directory)
+            .catch(() => false)
+            .then(() => true)
+
+        if (!exists) {
+            this.logger.warn('source directory not found', { source: source.id, directory: source.directory })
+            return
+        }
+
         const mods = await importAll(source.directory)
         const items: DefineListener[] = []
 
