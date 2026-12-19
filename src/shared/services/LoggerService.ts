@@ -1,5 +1,3 @@
-import NotImplemented from "#shared/exceptions/NotImplemented.ts"
-
 export type LoggerLevel = 'error' | 'warn' | 'info' | 'verbose' | 'debug' | 'silly'
 
 export interface LoggerChildOptions {
@@ -12,6 +10,8 @@ export default class LoggerService {
     public static __container_entry_key = 'LoggerService' 
     public level: LoggerLevel = 'info'
     public meta: Record<string, any> = {}
+
+    public static LEVELS: LoggerLevel[] = ['error', 'warn', 'info', 'verbose', 'debug', 'silly']
 
     public setMeta(meta: Record<string, any>) {
         this.meta = meta
