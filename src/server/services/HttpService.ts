@@ -14,6 +14,13 @@ import { dataPath } from '#server/utils/basePath.ts'
 import services from '#server/facades/services.ts'
 import ResponseClient from '#server/entities/ResposeClient.ts'
 import { set } from 'lodash-es'
+import emmitter from '#server/facades/emmitter.ts'
+
+export interface HttpEvents {
+    'http:context': {
+        context: HttpContext
+    }
+}
 
 const require = createRequire(import.meta.url)
 
@@ -107,6 +114,10 @@ export default class HttpService {
 
             const route = this.router.resolve(method, url.pathname)
             const ctx = this.createContext(req, res)
+
+            await emmitter.emitAndWait('http:context', {
+                context: ctx
+            })
 
             if (this.router.debug) {
                 this.router.logger.debug(`${method.toUpperCase()} ${url.pathname}`)

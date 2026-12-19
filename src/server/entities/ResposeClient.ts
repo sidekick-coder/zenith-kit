@@ -1,5 +1,5 @@
 import { ConfigService, ContainerService } from "@sidekick-coder/zenith-kit/shared"
-import type { ResolvableHead } from "@unhead/vue"
+import type { ResolvableHead, ResolvableLink, ResolvableStyle, ResolvableValue } from "@unhead/vue"
 
 
 class ResponseClientCommon {
@@ -32,6 +32,7 @@ export default class ResponseClient extends ResponseClientCommon {
 
         this.browser = new ResponseClientBrowser()
         this.node = new ResponseClientNode()
+        this.head = []
     }
 
     public mount() {
@@ -58,8 +59,24 @@ export default class ResponseClient extends ResponseClientCommon {
 
         return {
             node,
-            browser
+            browser,
+            head: this.head
         }
+    }
 
+    public addHeadItem(item: ResolvableHead) {
+        this.head.push(item)
+    }
+
+    public addLink(...link: ResolvableLink[]) {
+        this.addHeadItem({
+            link: link as any[]
+        })
+    }
+
+    public addStyle(...style: ResolvableStyle[]) {
+        this.addHeadItem({
+            style: style as any[]
+        })
     }
 }
