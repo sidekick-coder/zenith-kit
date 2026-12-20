@@ -9,7 +9,7 @@ export interface UseStateOptions {
 }
 
 export function useState<T>(key: string, options?: UseStateOptions): Ref<T> {
-    const refs = di.get<Record<string, any>>('state')
+    const refs: Record<string, any> = di.get('state') || {}
 
     let value = refs[key]
 

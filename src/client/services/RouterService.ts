@@ -1,7 +1,8 @@
 import {
     createRouter as createVueRouter,
     createMemoryHistory,
-    createWebHistory
+    createWebHistory,
+    Router as VueRouter
 } from 'vue-router'
 import type { NavigationGuard, Router } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
@@ -166,5 +167,13 @@ export default class RouterService {
 
     public beforeEach: typeof this.vueRouter.beforeEach = (guard) => {
         return this.vueRouter.beforeEach(guard)
+    }
+
+    public addRoute = (route: RouteRecordRaw, parent?: string) => {
+        if (parent) {
+            return this.vueRouter.addRoute(parent, route)
+        }
+
+        return this.vueRouter.addRoute(route)
     }
 }

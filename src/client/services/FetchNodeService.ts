@@ -1,7 +1,5 @@
 import type { FetchOptions } from './FetchService.ts'
 import FetchService from './FetchService.ts'
-import CokkieMapEntity from '#shared/entities/CookieMapEntity.ts'
-import config from '#client/facades/config.ts'
 import container from '#client/facades/container.ts'
 import { parseUrlParams, parseUrlQuery } from '#shared/utils/parseRouteUrl.ts'
 export default class FetchNodeService extends FetchService {
@@ -36,30 +34,27 @@ export default class FetchNodeService extends FetchService {
     }
 
     protected async fetchInternal<T>(url: string, options: FetchOptions = {}): Promise<T> {
-        const router =  container.get<any>('RouterService')
+        const router = container.get<any>('RouterService')
         const method = options.method || 'GET'
         const route = router.resolve(method, url)
-        const cookie = new CokkieMapEntity({
-            prefix: config.get('cookie.prefix', '')
-        })
-        
-        if (container.has('cookies')) {
-            cookie.load(container.get<Record<string, string>>('cookies'))
-        }
 
         if (!route || !route.handler) {
             throw new Error(`Route not found for ${method} ${url}`)
         }
 
-        const ctx: any = {
-            url: url,
-            params: parseUrlParams(route.path, url),
-            query: options.query || parseUrlQuery(url),
-            body: options.data || options.body,
-            method: method.toLowerCase(),
-            cookie: cookie,
-            ...this.context
+        const ctx = {} as Record<string, any>
+
+        if (container.has('HttpContext')) {
+            Object.assign(ctx, container.get<any>('HttpContext'))
         }
+
+        ctx.url = url
+        ctx.params = parseUrlParams(route.path, url)
+        ctx.query = options.query || parseUrlQuery(url)
+        ctx.body = options.data || options.body
+        ctx.method = method.toLowerCase()
+
+        Object.assign(ctx, this.context)
 
         const result = await router.execute(route, ctx)
 
