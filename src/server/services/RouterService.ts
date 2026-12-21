@@ -50,6 +50,7 @@ export interface RouterMiddleware<C extends Record<string, any> = Record<string,
 
 
 export default class RouterService extends BaseService<RouterRoute> {
+    public static __container_key = 'RouterService'
     public middleware: DefineMiddleware[] = []
 
     public use(...middlewares: DefineMiddleware[]) {

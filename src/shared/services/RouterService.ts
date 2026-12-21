@@ -17,8 +17,6 @@ export interface RouterServiceOptions {
 
 
 export default class RouterService<R extends RouterRoute = RouterRoute> {
-    public static __container_key = 'RouterService'
-
     public debug = false
     public logger: LoggerService
     public path: RouterPathService

@@ -1,7 +1,7 @@
-import { tsdown } from '#server/utils/tsdown.ts'
+import { tsdown } from '#build/builders/tsdown.ts'
 import { program } from 'commander'
 
-export function buildShared() {
+export function shared() {
     return tsdown({
         index: 'src/shared/index.ts',
         outDir: 'dist/shared',
@@ -19,7 +19,7 @@ export function buildShared() {
     })
 }
 
-export function buildServer() {
+export function server() {
     return tsdown({
         index: 'src/server/index.ts',
         outDir: 'dist/server',
@@ -44,7 +44,7 @@ export function buildServer() {
     })
 }
 
-export function buildTest() {
+export function test() {
     return tsdown({
         index: 'src/test/index.ts',
         outDir: 'dist/test',
@@ -59,24 +59,48 @@ export function buildTest() {
     })
 }
 
+export function builder() {
+    return tsdown({
+        index: 'src/build/index.ts',
+        outDir: 'dist/build',
+        tsconfig: 'tsconfig.server.json',
+        externals: [
+            /^@sidekick-coder\/zenith-kit\/(server|shared)(\/.*)?$/,
+            'vite',
+            'tsdown',
+        ],
+        folders: [
+            'src/build/builders',
+        ]
+    })
+}
+
 
 program.
     name('build')
     .description('Builds the project')
     .option('-c, --contexts <contexts>', 'context to build')
     .action(async (options) => {
-        const contexts = options.contexts ? options.contexts.split(',') : ['shared', 'server', 'test']
+        let contexts = ['shared', 'server', 'test', 'build']
+
+        if (options.contexts) {
+            contexts = options.contexts.split(',')
+        }
 
         if (contexts.includes('shared')) {
-            await buildShared()
+            await shared()
         }
 
         if (contexts.includes('server')) {
-            await buildServer()
+            await server()
         }
 
         if (contexts.includes('test')) {
-            await buildTest()
+            await test()
+        }
+
+        if (contexts.includes('build')) {
+            await builder()
         }
     })
 

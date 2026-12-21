@@ -8,6 +8,7 @@ export const logger = createLogger()
 const externals = [
     'vue/server-renderer',
     '@vue/server-renderer',
+
     'vue',
     /^vue\//,
 
@@ -17,20 +18,11 @@ const externals = [
     'vee-validate',
     /^vee-validate\//,
 
+    '@unhead/head',
+    /^@unhead\/head\//,
+
     '@sidekick-coder/zenith-kit/shared',
     /^@sidekick-coder\/zenith-kit\/shared\//,
-    // '#shared',
-    // /^#shared\//,
-
-    // '@vueuse/core',
-    // '@vueuse/router',
-    // 'vee-validate',
-    // '@vee-validate/valibot',
-    // "@unhead/vue",
-    // "vue-router",
-    // "vue-sonner",
-    // "vee-validate",
-    // "reka-ui",
 ]
 
 const plugins: UserConfig['plugins'] = [

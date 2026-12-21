@@ -49,7 +49,7 @@ export default class LoggerService {
 
         logger.setLevel(options.level || this.level)
 
-        logger.setMeta({ ...this.meta, ...options.meta })
+        logger.setMeta(JSON.parse(JSON.stringify({ ...this.meta, ...options.meta, label: options.label })))
 
         return logger
     }

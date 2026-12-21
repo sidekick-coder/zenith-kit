@@ -73,6 +73,14 @@
         "./test/*": {
             "import": "./dist/test/*.mjs",
             "require": "./dist/test/*.js"
+        },
+        "./build": {
+            "import": "./dist/build/index.mjs",
+            "require": "./dist/build/index.js"
+        },
+        "./build/*": {
+            "import": "./dist/build/*.mjs",
+            "require": "./dist/build/*.js"
         }
     },
     "scripts": {
