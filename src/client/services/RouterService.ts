@@ -2,7 +2,6 @@ import {
     createRouter as createVueRouter,
     createMemoryHistory,
     createWebHistory,
-    Router as VueRouter
 } from 'vue-router'
 import type { NavigationGuard, Router } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
