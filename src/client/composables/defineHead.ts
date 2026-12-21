@@ -1,4 +1,4 @@
-import { useHead, type ResolvableLink } from "@unhead/vue";
+import { useHead, type ResolvableLink, type ResolvableStyle } from "@unhead/vue";
 
 export const defineHead: typeof useHead = (head) => {
     return useHead(head)
@@ -10,7 +10,7 @@ export function defineLink(...link: ResolvableLink[]) {
     })
 }
 
-export function defineStyle(...style: ResolvableLink[]) {
+export function defineStyle(...style: ResolvableStyle[]) {
     return useHead({
         style: style
     })
