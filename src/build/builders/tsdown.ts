@@ -38,7 +38,8 @@ export function tsdown(config: Config) {
         treeshake: true,
         hooks(hooks) {
             hooks.hook('build:before', hook)
-        }
+        },
+        ...config
     })
 
 }

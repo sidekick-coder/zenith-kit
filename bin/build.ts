@@ -31,6 +31,12 @@ export function server() {
         index: 'src/server/index.ts',
         outDir: 'dist/server',
         tsconfig: 'tsconfig.server.json',
+        deps: {
+            neverBundle: [
+                'express',
+                'tsdown'
+            ]
+        },
         folders: [
             'src/server/services',
             'src/server/repositories',
@@ -53,10 +59,12 @@ export function test() {
         index: 'src/test/index.ts',
         outDir: 'dist/test',
         tsconfig: 'tsconfig.server.json',
-        externals: [
-            /^@sidekick-coder\/zenith-kit\/(server|shared)(\/.*)?$/,
-            'express',
-        ],
+        deps: {
+            neverBundle: [
+                /^@sidekick-coder\/zenith-kit\/(server|shared)(\/.*)?$/,
+                'express',
+            ]
+        },
         folders: [
             'src/test/services',
         ]
@@ -68,11 +76,13 @@ export function builder() {
         index: 'src/build/index.ts',
         outDir: 'dist/build',
         tsconfig: 'tsconfig.server.json',
-        externals: [
-            /^@sidekick-coder\/zenith-kit\/(server|shared)(\/.*)?$/,
-            'vite',
-            'tsdown',
-        ],
+        deps: {
+            neverBundle: [
+                'vite',
+                'tsdown',
+                /^@sidekick-coder\/zenith-kit\/(server|shared)(\/.*)?$/,
+            ]
+        },
         folders: [
             'src/build/builders',
         ]
