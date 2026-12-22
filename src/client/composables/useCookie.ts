@@ -1,6 +1,6 @@
 import container from '#client/facades/container'
 import config from '#client/facades/config'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 export interface CookieOptions {
     /** Convenient option for setting the expiry time relative to the current time in **milliseconds**. */
@@ -123,24 +123,29 @@ function useCookieServer(name: string, _options?: CookieOptions) {
 }
 
 export function useCookie<T = string>(name: string, options?: UseCookieOptionsWithTransform) {
+    const value = ref<any>(options?.default ? options.default() : null)
+
     const isClient = 'window' in globalThis && 'document' in globalThis
 
     const cookie = isClient ? useCookieClient(name, options) : useCookieServer(name, options)
 
-    return computed<T>({
-        get: () => {
-            const value = cookie.value
+    if (cookie.value !== null && cookie.value !== undefined) {
+        value.value = options?.parse ? options.parse(cookie.value) : cookie.value as unknown as T
+    }
 
-            if (value === null || value === undefined) {
-                return options?.default ? options.default() : null as unknown as T
-            }
+    function save() {
+        let newValue = value.value 
 
-            return options?.parse ? options.parse(value) : value as unknown as T
-        },
-        set: (newValue) => {
-            cookie.value = options?.serialize ? options.serialize(newValue) : newValue as unknown as string
+        if (options?.serialize) {
+            newValue = options.serialize(newValue)
         }
-    })
+
+        cookie.value = newValue as unknown as string
+    }
+
+    watch(value, save, { deep: true })
+
+    return value
 }
 
 
@@ -149,6 +154,7 @@ export function getCookie(name: string) {
 
     if (isClient) {
         const cookieKey = getCookieKeyPrefixed(name)
+
         const docCookie = document.cookie
             .split('; ')
             .find(row => row.startsWith(cookieKey + '='))
