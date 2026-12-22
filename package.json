@@ -26,12 +26,12 @@
     "exports": {
         "./shared": {
             "types": "./dist/shared/index.d.mts",
-            "import": "./dist/shared/index.mjs",
+            "import": "./dist/shared/index.js",
             "require": "./dist/shared/index.js"
         },
         "./shared/*": {
             "types": "./dist/shared/*.d.mts",
-            "import": "./dist/shared/*.mjs",
+            "import": "./dist/shared/*.js",
             "require": "./dist/shared/*.js"
         },
         "./server": {

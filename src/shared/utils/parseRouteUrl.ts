@@ -1,4 +1,4 @@
-import qs from 'qs' 
+import * as qs from 'qs-esm' 
 
 export function parseUrlParams(routePath: string, requestPath: string): Record<string, string> {
     const params: Record<string, string> = {}

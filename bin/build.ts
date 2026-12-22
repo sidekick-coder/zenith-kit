@@ -6,6 +6,7 @@ export function shared() {
         index: 'src/shared/index.ts',
         outDir: 'dist/shared',
         tsconfig: 'tsconfig.shared.json',
+        platform: 'neutral',
         deps: {
             alwaysBundle: [
                 'ms',
