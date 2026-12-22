@@ -6,6 +6,13 @@ export function shared() {
         index: 'src/shared/index.ts',
         outDir: 'dist/shared',
         tsconfig: 'tsconfig.shared.json',
+        deps: {
+            alwaysBundle: [
+                'ms',
+                'qs',
+                'valibot',
+            ]
+        },
         folders: [
             'src/shared/services',
             'src/shared/utils',
@@ -24,9 +31,6 @@ export function server() {
         index: 'src/server/index.ts',
         outDir: 'dist/server',
         tsconfig: 'tsconfig.server.json',
-        externals: [
-            'tsdown'
-        ],
         folders: [
             'src/server/services',
             'src/server/repositories',

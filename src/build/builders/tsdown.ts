@@ -5,7 +5,6 @@ import type { UserConfig } from 'tsdown'
 interface Config extends UserConfig {
     folders: string[]
     index: string
-    externals?: (string | RegExp)[]
 }
 
 export function tsdown(config: Config) {
@@ -37,7 +36,6 @@ export function tsdown(config: Config) {
         minify: true,
         sourcemap: 'inline',
         treeshake: true,
-        deps: { neverBundle: config.externals || [], alwaysBundle: ['valibot', 'ms'] },
         hooks(hooks) {
             hooks.hook('build:before', hook)
         }
