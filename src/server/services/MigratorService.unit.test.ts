@@ -11,6 +11,7 @@ import { Kysely, sql, SqliteDialect } from 'kysely'
 import MigratorService from './MigratorService.ts'
 import MigrationEntity from '#server/entities/MigrationEntity.ts'
 import container from '#server/facades/container.ts'
+import { LoggerService } from '#shared/index.ts'
 
 describe('MigratorService', () => {
     let db: Kysely<any>
@@ -25,6 +26,7 @@ describe('MigratorService', () => {
 
         migrator = new MigratorService({
             db,
+            logger: LoggerService.disabled(),
             sources: [{
                 id: 'fixtures',
                 directory: path.resolve(import.meta.dirname, '../../test/fixtures/migrations')
@@ -179,6 +181,7 @@ describe('MigratorService', () => {
 
     it('keeps supporting legacy named migration exports', async () => {
         const legacyMigrator = new MigratorService({
+            logger: LoggerService.disabled(),
             db,
             sources: [{
                 id: 'legacy',
@@ -315,6 +318,7 @@ describe('MigratorService', () => {
 
     it('surfaces the error instead of hanging silently when a migration throws inside down()', async () => {
         const errorMigrator = new MigratorService({
+            logger: LoggerService.disabled(),
             db,
             sources: [{
                 id: 'fixtures-down-error',

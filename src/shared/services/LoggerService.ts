@@ -1,17 +1,31 @@
 export type LoggerLevel = 'error' | 'warn' | 'info' | 'verbose' | 'debug' | 'silly'
 
-export interface LoggerChildOptions {
+export interface LoggerOptions {
     label?: string
     level?: LoggerLevel
+    disabled?: boolean
     meta?: Record<string, any>
 }
 
 export default class LoggerService {
     public static __container_entry_key = 'LoggerService' 
     public level: LoggerLevel = 'info'
+    public disabled: boolean = false
     public meta: Record<string, any> = {}
 
+    constructor(options?: LoggerOptions) {
+        this.level = options?.level || this.level
+        this.disabled = options?.disabled || this.disabled
+        this.meta = options?.meta || this.meta
+    }
+
     public static LEVELS: LoggerLevel[] = ['error', 'warn', 'info', 'verbose', 'debug', 'silly']
+
+    public static disabled() {
+        return new LoggerService({
+            disabled: true
+        })
+    }
 
     public setMeta(meta: Record<string, any>) {
         this.meta = meta
@@ -24,6 +38,8 @@ export default class LoggerService {
     }
 
     public isEnabled(level: LoggerLevel): boolean {
+        if (this.disabled) return false
+
         const map = {
             'error': 0,
             'warn': 1,
@@ -44,12 +60,13 @@ export default class LoggerService {
         })
     }
 
-    public child(options: LoggerChildOptions): LoggerService {
-        const logger = new LoggerService()
-
-        logger.setLevel(options.level || this.level)
-
-        logger.setMeta(JSON.parse(JSON.stringify({ ...this.meta, ...options.meta, label: options.label })))
+    public child(options: LoggerOptions): LoggerService {
+        const logger = new LoggerService({
+            label: options.label || this.meta.label,
+            level: options.level || this.level,
+            disabled: options.disabled || this.disabled,
+            meta: { ...this.meta, ...options.meta }
+        })
 
         return logger
     }
