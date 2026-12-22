@@ -1,9 +1,32 @@
 import { tsdown } from '#build/builders/tsdown.ts'
+import { generateIndex } from '#build/builders/generateIndex.ts'
 import { program } from 'commander'
 
-export function shared() {
-    return tsdown({
-        index: 'src/shared/index.ts',
+export async function shared() {
+    const folders = [
+        'src/shared/services',
+        'src/shared/utils',
+        'src/shared/schemas',
+        'src/shared/exceptions',
+        'src/shared/facades',
+        'src/shared/mixins',
+        'src/shared/entities',
+        'src/shared/loaders',
+    ]
+
+    await generateIndex({
+        filename: 'src/shared/index.ts',
+        folders,
+    })
+
+    await tsdown({
+        entry: [
+            'src/shared/index.ts',
+            '!src/shared/**/*.d.ts',
+            '!src/shared/**/*.test.ts',
+            '!src/shared/**/*.spec.ts',
+            ...folders.map(folder => `${folder}/**/*.ts`),
+        ],
         outDir: 'dist/shared',
         tsconfig: 'tsconfig.shared.json',
         platform: 'neutral',
@@ -14,22 +37,34 @@ export function shared() {
                 'valibot',
             ]
         },
-        folders: [
-            'src/shared/services',
-            'src/shared/utils',
-            'src/shared/schemas',
-            'src/shared/exceptions',
-            'src/shared/facades',
-            'src/shared/mixins',
-            'src/shared/entities',
-            'src/shared/loaders',
-        ]
     })
 }
 
-export function server() {
-    return tsdown({
-        index: 'src/server/index.ts',
+export async function server() {
+    const folders = [
+        'src/server/services',
+        'src/server/repositories',
+        'src/server/registries',
+        'src/server/gateways',
+        'src/server/mixins',
+        'src/server/facades',
+        'src/server/contracts',
+        'src/server/loaders',
+        'src/server/entities',
+        'src/server/relations',
+        'src/server/utils',
+    ]
+
+    await generateIndex({
+        filename: 'src/server/index.ts',
+        folders,
+    })
+
+    await tsdown({
+        entry: [
+            'src/server/index.ts',
+            ...folders.map(folder => `${folder}/**/*.ts`),
+        ],
         outDir: 'dist/server',
         tsconfig: 'tsconfig.server.json',
         deps: {
@@ -38,26 +73,19 @@ export function server() {
                 'tsdown'
             ]
         },
-        folders: [
-            'src/server/services',
-            'src/server/repositories',
-            'src/server/registries',
-            'src/server/gateways',
-            'src/server/mixins',
-            'src/server/facades',
-            'src/server/contracts',
-            'src/server/loaders',
-            'src/server/entities',
-            'src/server/relations',
-            'src/server/utils',
-        ]
-
     })
 }
 
-export function test() {
-    return tsdown({
-        index: 'src/test/index.ts',
+export async function test() {
+    await generateIndex({
+        filename: 'src/test/index.ts',
+        folders: [
+            'src/test/services',
+        ]
+    })
+
+    await tsdown({
+        entry: 'src/test/index.ts',
         outDir: 'dist/test',
         tsconfig: 'tsconfig.server.json',
         deps: {
@@ -66,17 +94,21 @@ export function test() {
                 'express',
             ]
         },
-        folders: [
-            'src/test/services',
-        ]
     })
 }
 
-export function builder() {
-    return tsdown({
-        index: 'src/build/index.ts',
-        outDir: 'dist/build',
+export async function builder() {
+    await generateIndex({
+        filename: 'src/build/index.ts',
+        folders: [
+            'src/build/builders',
+        ]
+    })
+
+    await tsdown({
+        entry: 'src/build/index.ts',
         tsconfig: 'tsconfig.server.json',
+        outDir: 'dist/build',
         deps: {
             neverBundle: [
                 'vite',
@@ -84,9 +116,6 @@ export function builder() {
                 /^@sidekick-coder\/zenith-kit\/(server|shared)(\/.*)?$/,
             ]
         },
-        folders: [
-            'src/build/builders',
-        ]
     })
 }
 
