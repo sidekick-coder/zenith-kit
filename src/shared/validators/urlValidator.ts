@@ -4,9 +4,9 @@ import * as v from 'valibot'
 import * as qs from 'qs-esm'
 
 export const number = () => v.pipe(
-    v.union([v.string(), v.number()]),
+    v.any(),
     v.transform(Number),
-    v.integer(),
+    v.number(),
 )
 
 export const boolean = () => v.pipe(
