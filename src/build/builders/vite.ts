@@ -1,15 +1,14 @@
-import { generateIndexFile } from '@sidekick-coder/zenith-kit/server'
-import { build, createLogger } from 'vite'
+import { build, createLogger, UserConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import dts from 'vite-plugin-dts'
 
 
-interface Config {
-    index: string
+interface Config extends UserConfig {
+    entry: string
     root?: string
-    name: string
-    folders: string[]
+    name?: string
+    include?: string[]
     outDir: string
     tsconfig?: string
     externals?: string[]
@@ -18,17 +17,18 @@ interface Config {
 
 const logger = createLogger()
 
+export async function viteRaw(config: UserConfig) {
+    return build(config)
+}
+
 export async function vite(config: Config) {
-    generateIndexFile({
-        folders: config.folders,
-        filename: config.index
-    })
+    const include = []
 
-    logger.info(`generated ${config.index} for expose`)
+    if (config.include) {
+        config.include.map(folder => `${folder}/**/*.ts`).forEach(pattern => include.push(pattern))
+    }
 
-    const include = config.folders.map(folder => `${folder}/**/*.ts`)
-
-    include.unshift(config.index)
+    include.unshift(config.entry)
 
     return build({
         root: config.root,
@@ -47,7 +47,7 @@ export async function vite(config: Config) {
             minify: true,
             lib: {
                 name: config.name,
-                entry: config.index,
+                entry: config.entry,
                 formats: ['es'],
                 fileName: () => `${config.name}.mjs`,
             },
